@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/logo.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子留言板</title>
+    <script>
+      ;(() => {
+        const THEME_CACHE_KEY = 'site.theme.variables'
+
+        try {
+          const cached = localStorage.getItem(THEME_CACHE_KEY)
+          if (!cached) return
+
+          const variables = JSON.parse(cached)
+          if (!variables || typeof variables !== 'object') return
+
+          const rootStyle = document.documentElement.style
+          Object.entries(variables).forEach(([name, value]) => {
+            if (typeof name === 'string' && name.startsWith('--') && typeof value === 'string') {
+              rootStyle.setProperty(name, value)
+            }
+          })
+        } catch {
+          // 忽略缓存读取失败，回退到默认主题色
+        }
+      })()
+    </script>
+
+    <!-- 预加载关键首屏 CSS（Vite 构建后的主样式文件） -->
+    <link rel="preload" href="/src/assets/main.css" as="style">
+
+    <!-- 预连接 API 服务器，减少首次请求延迟 -->
+    <link rel="dns-prefetch" href="//api.yuforum.cn">
+    <link rel="preconnect" href="https://api.yuforum.cn" crossorigin>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

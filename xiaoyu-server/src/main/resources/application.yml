@@ -1,0 +1,80 @@
+# Spring Boot 主配置文件
+# 此文件只指定激活的配置文件，具体配置项在各环境配置文件中定义
+#
+# 可用的配置文件：
+# - application-dev.yml    : 开发环境
+# - application-prod.yml   : 生产环境
+#
+# 切换环境：直接修改下面的 active 值为 dev 或 prod
+
+spring:
+  profiles:
+    active: dev
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 2MB
+      max-request-size: 2MB
+
+# 文件上传配置
+file:
+  upload:
+    # 上传文件存储路径
+    # - 相对路径：相对于项目根目录，例如 "uploads" 表示项目根目录下的 uploads 文件夹
+    # - 绝对路径：例如 "/var/www/uploads" 或 "D:/uploads"
+    # 默认值：uploads（项目根目录下的 uploads 文件夹）
+    # 如果目录不存在，系统会自动创建
+    path: uploads
+    # URL访问前缀，用于构建文件访问URL
+    url-prefix: /uploads
+
+  # 存储类型配置
+  storage:
+    # 存储类型：local（本地存储）、aliyun-oss（阿里云OSS）
+    type: aliyun-oss
+
+    # 阿里云OSS配置（当 type=aliyun-oss 时生效）
+    # 敏感信息通过环境变量注入，避免硬编码泄露
+    aliyun:
+      # OSS访问域名（如：oss-cn-hangzhou.aliyuncs.com）
+      endpoint: ${ALIYUN_OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
+      # AccessKey ID
+      access-key-id: ${ALIYUN_OSS_ACCESS_KEY_ID:}
+      # AccessKey Secret
+      access-key-secret: ${ALIYUN_OSS_ACCESS_KEY_SECRET:}
+      # Bucket名称
+      bucket-name: ${ALIYUN_OSS_BUCKET_NAME:boardpro}
+      # 自定义域名（可选，如果配置了CDN加速域名）
+      domain: ${ALIYUN_OSS_DOMAIN:}
+
+# OAuth 第三方登录配置
+oauth:
+  frontend-base-url: ${OAUTH_FRONTEND_BASE_URL:http://localhost:5173}
+  qq:
+    app-id: ${QQ_APP_ID:}
+    app-secret: ${QQ_APP_SECRET:}
+    redirect-uri: ${QQ_REDIRECT_URI:}
+  wechat:
+    app-id: ${WECHAT_APP_ID:}
+    app-secret: ${WECHAT_APP_SECRET:}
+    redirect-uri: ${WECHAT_REDIRECT_URI:}
+  wechat-mp:
+    app-id: ${WECHAT_MP_APP_ID:}
+    app-secret: ${WECHAT_MP_APP_SECRET:}
+    token: ${WECHAT_MP_TOKEN:}
+  email:
+    enabled: true
+
+# 告警配置
+alert:
+  enabled: false  # 是否启用告警
+  webhook:
+    url: ""  # 告警 webhook 地址（钉钉/企业微信/Slack等）
+
+# 公开媒体代理配置
+media:
+  proxy:
+    # 建议在生产环境通过环境变量 MEDIA_PROXY_SECRET 注入，避免前台直接暴露真实视频地址
+    secret: ${MEDIA_PROXY_SECRET:}
+    # 代理播放链接有效期（秒），默认 30 天
+    token-ttl-seconds: ${MEDIA_PROXY_TOKEN_TTL_SECONDS:2592000}

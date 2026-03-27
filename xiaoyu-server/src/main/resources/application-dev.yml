@@ -1,0 +1,130 @@
+# 开发环境配置
+# 使用方式：mvn spring-boot:run -Dspring-boot.run.profiles=dev
+
+server:
+  port: 8080
+
+spring:
+  # 数据库配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/xiaoyu-blog?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+    # 连接池配置（开发环境较小）
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # 邮件配置
+  mail:
+    host: ${MAIL_HOST:smtp.example.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  # Redis 配置
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # password: 123456  # 本地开发环境无密码，注释掉
+      database: 0
+      timeout: 5000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1ms
+          max-idle: 8
+          min-idle: 0
+
+# MyBatis Plus 配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    # 开发环境显示 SQL 日志
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# Sa-Token 配置
+sa-token:
+  # Token 名称（与前端请求头一致）
+  token-name: Authorization
+  # Token 前缀（与前端格式一致）
+  token-prefix: Bearer
+  # Token 有效期（秒），604800 = 7天（开发环境宽松，减少频繁登录）
+  timeout: 604800
+  # Token 临时有效期（秒），7200 = 2小时无操作则失效
+  active-timeout: 7200
+  # Token 风格
+  token-style: uuid
+  # 是否允许同一账号多端登录
+  is-concurrent: true
+  # 多端登录时是否共用一个 Token
+  is-share: true
+  # 是否从请求头读取 Token
+  is-read-header: true
+  # 是否从 Cookie 读取 Token（前后端分离关闭）
+  is-read-cookie: false
+  # 是否输出操作日志（开发环境开启，便于调试）
+  is-log: true
+
+# 安全策略配置（开发环境较宽松）
+security:
+  login:
+    max-attempts: 10         # 最大登录尝试次数
+    lock-time: 10            # 锁定时间（分钟）
+    max-ip-attempts: 50      # IP最大尝试次数
+    ip-lock-time: 30         # IP锁定时间（分钟）
+
+# 异步线程池配置
+app:
+  async:
+    core-pool-size: 4
+    max-pool-size: 8
+    queue-capacity: 500
+    thread-name-prefix: "opt-async-"
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.xiao.messageboard: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/dev/application.log
+    max-size: 10MB
+    max-history: 7
+
+# 开发工具配置
+spring.devtools:
+  restart:
+    enabled: true
+  livereload:
+    enabled: true
+
+websocket:
+  allowed-origin-patterns:
+    - http://localhost:5173
+    - http://localhost:5174
+    - http://localhost:3001
+    - http://127.0.0.1:5173
+    - http://127.0.0.1:5174
+    - http://127.0.0.1:3001

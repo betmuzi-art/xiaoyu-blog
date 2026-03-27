@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.xiao.messageboard</groupId>
+        <artifactId>xiaoyu-blog</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>xiaoyu-server</artifactId>
+    <packaging>jar</packaging>
+    <name>XiaoYu Server</name>
+    <description>启动模块 - 包含 Spring Boot 启动类和配置文件</description>
+
+    <dependencies>
+        <!-- ========== 框架核心层 ========== -->
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-framework</artifactId>
+        </dependency>
+
+        <!-- ========== 业务模块 ========== -->
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-user</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-content</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-message</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-chat</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-social</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-system</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-admin</artifactId>
+        </dependency>
+
+        <!-- ========== Spring Boot Starter ========== -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+
+        <!-- ========== WebSocket（chat 模块需要） ========== -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+
+        <!-- ========== MySQL 驱动 ========== -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- ========== Redisson 分布式锁与缓存 ========== -->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson-spring-boot-starter</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Spring Boot Maven 插件 - 用于打包可执行 jar -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.xiao.yu.XiaoYuApplication</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.xiao.messageboard</groupId>
+        <artifactId>xiaoyu-blog</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>xiaoyu-system</artifactId>
+    <packaging>jar</packaging>
+    <name>XiaoYu System</name>
+    <description>系统管理模块 - 配置、字典、文件存储、搜索、监控</description>
+
+    <dependencies>
+        <!-- 依赖 framework 模块 -->
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-framework</artifactId>
+        </dependency>
+        <!-- 跨模块 mapper/entity 引用 -->
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-user</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-content</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-message</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-chat</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-social</artifactId>
+        </dependency>
+        <!-- 图片处理 -->
+        <dependency>
+            <groupId>net.coobird</groupId>
+            <artifactId>thumbnailator</artifactId>
+            <version>0.4.19</version>
+        </dependency>
+        <!-- 阿里云 OSS SDK -->
+        <dependency>
+            <groupId>com.aliyun.oss</groupId>
+            <artifactId>aliyun-sdk-oss</artifactId>
+            <version>3.17.4</version>
+        </dependency>
+    </dependencies>
+</project>

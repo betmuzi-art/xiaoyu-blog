@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.10</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.xiao.messageboard</groupId>
+    <artifactId>xiaoyu-blog</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>xiaoyu-blog</name>
+    <description>小羽博客网站</description>
+
+    <!-- 子模块声明 -->
+    <modules>
+        <module>xiaoyu-common</module>
+        <module>xiaoyu-framework</module>
+        <module>xiaoyu-system</module>
+        <module>xiaoyu-modules</module>
+        <module>xiaoyu-server</module>
+        <module>xiaoyu-admin</module>
+    </modules>
+
+    <!-- 统一版本管理 -->
+    <properties>
+        <java.version>17</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+
+        <!-- 子模块版本 -->
+        <messageboard.version>1.0.0-SNAPSHOT</messageboard.version>
+
+        <!-- 第三方依赖版本 -->
+        <mybatis-plus.version>3.5.5</mybatis-plus.version>
+        <sa-token.version>1.39.0</sa-token.version>
+        <kaptcha.version>2.3.2</kaptcha.version>
+        <redisson.version>3.27.2</redisson.version>
+    </properties>
+
+    <!-- 依赖版本统一管理（子模块继承时无需指定版本） -->
+    <dependencyManagement>
+        <dependencies>
+            <!-- ========== 内部模块依赖 ========== -->
+            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-common</artifactId>
+                <version>${messageboard.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-framework</artifactId>
+                <version>${messageboard.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-user</artifactId>
+                <version>${messageboard.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-content</artifactId>
+                <version>${messageboard.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-message</artifactId>
+                <version>${messageboard.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-chat</artifactId>
+                <version>${messageboard.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-social</artifactId>
+                <version>${messageboard.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-system</artifactId>
+                <version>${messageboard.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-admin</artifactId>
+                <version>${messageboard.version}</version>
+            </dependency>
+
+            <!-- ========== Spring Boot 相关 ========== -->
+            <!-- 已由 spring-boot-starter-parent 管理，此处仅作说明 -->
+
+            <!-- ========== 数据库相关 ========== -->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+
+            <!-- ========== Sa-Token 认证框架 ========== -->
+            <dependency>
+                <groupId>cn.dev33</groupId>
+                <artifactId>sa-token-spring-boot3-starter</artifactId>
+                <version>${sa-token.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.dev33</groupId>
+                <artifactId>sa-token-redis-jackson</artifactId>
+                <version>${sa-token.version}</version>
+            </dependency>
+
+            <!-- ========== 验证码 ========== -->
+            <dependency>
+                <groupId>com.github.penggle</groupId>
+                <artifactId>kaptcha</artifactId>
+                <version>${kaptcha.version}</version>
+            </dependency>
+
+            <!-- ========== Redisson 分布式锁与缓存 ========== -->
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson-spring-boot-starter</artifactId>
+                <version>${redisson.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- 所有子模块共享的依赖（仅放置真正通用的依赖） -->
+    <dependencies>
+        <!-- Lombok：所有模块都需要 -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- 测试依赖：所有模块都需要 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!-- Maven 编译插件 -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <source>${java.version}</source>
+                        <target>${java.version}</target>
+                        <encoding>${project.build.sourceEncoding}</encoding>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                            </path>
+                        </annotationProcessorPaths>
+                    </configuration>
+                </plugin>
+
+                <!-- Spring Boot 打包插件（仅在 server 模块使用） -->
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <configuration>
+                        <excludes>
+                            <exclude>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                            </exclude>
+                        </excludes>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <!-- 所有子模块都使用编译插件 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
