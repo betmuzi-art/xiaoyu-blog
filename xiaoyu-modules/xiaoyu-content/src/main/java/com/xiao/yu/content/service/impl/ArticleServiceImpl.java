@@ -25,7 +25,6 @@ import com.xiao.yu.content.vo.ArticleDetailVO;
 import com.xiao.yu.content.vo.TagVO;
 import com.xiao.yu.content.service.ArticleService;
 import com.xiao.yu.common.constants.RedisKeyConstants;
-import com.xiao.yu.framework.utils.RedisUtil;
 import com.xiao.yu.common.utils.ArticleHtmlSanitizer;
 import com.xiao.yu.common.utils.SafeUrlUtils;
 import com.xiao.yu.common.utils.SensitiveWordUtil;
@@ -64,7 +63,6 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
     private final ApplicationEventPublisher eventPublisher;
     private final RedisTemplate<String, Object> redisTemplate;
     private final SysConfigService sysConfigService;
-    private final RedisUtil redisUtil;
     private final ContentVersionService contentVersionService;
     private final UserLevelPrivilegeService userLevelPrivilegeService;
 
@@ -212,7 +210,7 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
         BeanUtils.copyProperties(article, vo);
         vo.setContentHtml(ArticleHtmlSanitizer.sanitize(article.getContentHtml()));
         vo.setCover(SafeUrlUtils.normalizeHttpOrRelativeUrl(article.getCover()));
-        vo.setLikes(getActualLikeCount(id, article.getLikes()));
+        vo.setLikes(article.getLikes() != null ? article.getLikes() : 0);
 
         List<Long> authorIds = Collections.singletonList(article.getAuthorId());
         Map<Long, User> authorMap = userMapper.selectBatchIds(authorIds).stream()
@@ -236,23 +234,11 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
         }
 
         if (currentUserId != null) {
-            String likeKey = RedisKeyConstants.buildArticleLikeKey(id);
-            String unlikeKey = RedisKeyConstants.buildArticleUnlikeKey(id);
-
-            boolean likedInRedis = redisUtil.sIsMember(likeKey, currentUserId);
-            boolean unlikedInRedis = redisUtil.sIsMember(unlikeKey, currentUserId);
             boolean likedInDb = likeMapper.exists(
                     new LambdaQueryWrapper<ArticleLike>()
                             .eq(ArticleLike::getArticleId, id)
                             .eq(ArticleLike::getUserId, currentUserId));
-
-            if (likedInRedis) {
-                vo.setHasLiked(true);
-            } else if (unlikedInRedis) {
-                vo.setHasLiked(false);
-            } else {
-                vo.setHasLiked(likedInDb);
-            }
+            vo.setHasLiked(likedInDb);
 
             boolean collectedInDb = collectionMapper.exists(
                     new LambdaQueryWrapper<ArticleCollection>()
@@ -343,32 +329,39 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void likeArticle(Long articleId, Long userId) {
-        String likeKey = RedisKeyConstants.buildArticleLikeKey(articleId);
-        String unlikeKey = RedisKeyConstants.buildArticleUnlikeKey(articleId);
-        if (redisUtil.sIsMember(likeKey, userId)) return;
-        boolean existsInDb = likeMapper.exists(new LambdaQueryWrapper<ArticleLike>()
-                .eq(ArticleLike::getArticleId, articleId).eq(ArticleLike::getUserId, userId));
-        if (existsInDb && !redisUtil.sIsMember(unlikeKey, userId)) return;
-        redisUtil.sAdd(likeKey, userId);
-        redisUtil.sRemove(unlikeKey, userId);
-        redisUtil.sAdd(RedisKeyConstants.ARTICLE_LIKE_PENDING, articleId);
+        if (articleId == null || userId == null) {
+            return;
+        }
+
+        boolean exists = likeMapper.exists(new LambdaQueryWrapper<ArticleLike>()
+                .eq(ArticleLike::getArticleId, articleId)
+                .eq(ArticleLike::getUserId, userId));
+        if (exists) {
+            return;
+        }
+
+        likeMapper.insert(ArticleLike.builder().articleId(articleId).userId(userId).build());
+        baseMapper.update(null, new LambdaUpdateWrapper<Article>()
+                .eq(Article::getId, articleId)
+                .setSql("likes = likes + 1"));
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void unlikeArticle(Long articleId, Long userId) {
-        String likeKey = RedisKeyConstants.buildArticleLikeKey(articleId);
-        String unlikeKey = RedisKeyConstants.buildArticleUnlikeKey(articleId);
-        if (redisUtil.sIsMember(likeKey, userId)) {
-            redisUtil.sRemove(likeKey, userId);
-            redisUtil.sAdd(RedisKeyConstants.ARTICLE_LIKE_PENDING, articleId);
+        if (articleId == null || userId == null) {
             return;
         }
-        boolean existsInDb = likeMapper.exists(new LambdaQueryWrapper<ArticleLike>()
-                .eq(ArticleLike::getArticleId, articleId).eq(ArticleLike::getUserId, userId));
-        if (existsInDb) {
-            redisUtil.sAdd(unlikeKey, userId);
-            redisUtil.sAdd(RedisKeyConstants.ARTICLE_LIKE_PENDING, articleId);
+
+        int deleted = likeMapper.delete(new LambdaQueryWrapper<ArticleLike>()
+                .eq(ArticleLike::getArticleId, articleId)
+                .eq(ArticleLike::getUserId, userId));
+        if (deleted > 0) {
+            baseMapper.update(null, new LambdaUpdateWrapper<Article>()
+                    .eq(Article::getId, articleId)
+                    .setSql("likes = GREATEST(0, likes - 1)"));
         }
     }
 
@@ -497,7 +490,7 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
             ArticleBriefVO vo = new ArticleBriefVO();
             BeanUtils.copyProperties(article, vo);
             vo.setCover(SafeUrlUtils.normalizeHttpOrRelativeUrl(article.getCover()));
-            vo.setLikes(getActualLikeCount(article.getId(), article.getLikes()));
+            vo.setLikes(article.getLikes() != null ? article.getLikes() : 0);
             User a = fAuthorMap.get(article.getAuthorId());
             if (a != null) {
                 vo.setAuthorName(a.getNickname());
@@ -540,13 +533,4 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
         } catch (Exception e) { return dbViews != null ? dbViews : 0; }
     }
 
-    private Integer getActualLikeCount(Long articleId, Integer dbLikes) {
-        try {
-            long pl = redisUtil.sSize(RedisKeyConstants.buildArticleLikeKey(articleId));
-            long pu = redisUtil.sSize(RedisKeyConstants.buildArticleUnlikeKey(articleId));
-            if (pl == 0 && pu == 0) return Math.max(0, dbLikes != null ? dbLikes : 0);
-            long dbCount = likeMapper.selectCount(new LambdaQueryWrapper<ArticleLike>().eq(ArticleLike::getArticleId, articleId));
-            return Math.max(0, (int) (dbCount + pl - pu));
-        } catch (Exception e) { return Math.max(0, dbLikes != null ? dbLikes : 0); }
-    }
 }
