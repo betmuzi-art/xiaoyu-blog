@@ -32,13 +32,13 @@ export default defineConfig(({ command }) => ({
     port: 3001,
     proxy: {
       '/api': {
-        target: 'https://api.yuforum.cn',
-        //target: 'http://127.0.0.1:8080',
+        //target: 'https://api.yuforum.cn',
+        target: 'http://127.0.0.1:8080',
         changeOrigin: true,
       },
       '/uploads': {
-        target: 'https://api.yuforum.cn',
-        //target: 'http://127.0.0.1:8080',
+        //target: 'https://api.yuforum.cn',
+        target: 'http://127.0.0.1:8080',
         changeOrigin: true,
       },
     },

@@ -114,14 +114,14 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://api.yuforum.cn', // 你的 Spring Boot 端口
-        //target: 'http://127.0.0.1:8080',
+        //target: 'https://api.yuforum.cn', // 你的 Spring Boot 端口
+        target: 'http://127.0.0.1:8080',
         changeOrigin: true,
         // rewrite: (path) => path.replace(/^\/api/, '') // 如果后端不需要 /api 前缀则开启
       },
       '/uploads': {
-        target: 'https://api.yuforum.cn', // 代理上传的文件访问
-        //target: 'http://127.0.0.1:8080',
+        //target: 'https://api.yuforum.cn', // 代理上传的文件访问
+        target: 'http://127.0.0.1:8080',
         changeOrigin: true,
       }
     }
