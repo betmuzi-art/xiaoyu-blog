@@ -17,106 +17,96 @@
   </p>
 </div>
 
-一个基于 `Spring Boot 3`、`Vue 3`、`MySQL`、`Redis` 构建的前后端分离博客社区项目，包含博客内容发布、留言互动、说说动态、弹幕墙、相册、即时通讯、后台管理、权限控制等完整能力，适合作为个人博客、社区网站或学习型项目的基础工程。
-
 ## 项目简介
 
-本项目采用前后端分离与多模块后端架构方式组织代码，兼顾业务扩展性与工程可维护性。
+本项目是一个功能完善的博客社区系统，采用前后端分离架构与多模块后端设计，基于 `Spring Boot 3`、`Vue 3`、`MySQL`、`Redis` 构建。系统包含博客内容发布、留言互动、说说动态、弹幕墙、相册、即时通讯、后台管理、权限控制等完整能力，适合作为个人博客、社区网站或学习型项目的基础工程。
 
-- 用户端支持博客浏览、专栏订阅、留言互动、相册访问、个人中心、即时通讯等功能
-- 管理端支持用户管理、权限管理、内容审核、系统配置、字典管理、登录日志等功能
-- 后端按业务域拆分模块，便于后续二次开发和功能扩展
+### 技术架构
 
+- **后端**：Java 17 + Spring Boot 3 + MyBatis-Plus + Sa-Token
+- **前端**：Vue 3 + Vite + TypeScript + Pinia + Element Plus
+- **数据库**：MySQL 8.0
+- **缓存**：Redis + Redisson
+- **即时通讯**：WebSocket
 
 ## 功能特性
 
-- 博客内容：文章、分类、专栏、版本历史、内容展示
-- 社区互动：留言、评论、点赞、说说、弹幕墙
-- 用户体系：注册登录、验证码、角色权限、个人中心
-- 第三方登录：QQ、微信、微信公众号、邮箱验证码登录
-- 即时通讯：好友关系、群组管理、消息通信、WebSocket 支持
-- 相册系统：相册集管理、图片展示、可选密码访问
-- 钱包体系：钱包管理、资产统计、交易记录
-- 后台管理：用户、权限、字典、审核、系统配置、登录日志
-- 文件存储：支持本地存储与阿里云 OSS
+### 博客内容
+- 文章发布与管理（支持 Markdown）
+- 文章分类与标签
+- 个人专栏创建与订阅
+- 文章版本历史与回滚
+- 内容置顶与推荐
 
+### 社区互动
+- 留言评论系统（支持嵌套回复）
+- 点赞与收藏
+- 说说动态
+- 弹幕墙
+- 友链申请与审核
 
-## 界面展示
+### 用户体系
+- 用户注册登录（支持验证码）
+- 第三方登录（QQ、微信、微信公众号、邮箱）
+- 角色权限管理
+- 个人中心与资料修改
+- 用户等级与经验系统
+- 每日签到与奖励
 
-<div align="center">
-  <table>
-    <tr>
-      <td align="center" width="50%">
-        <img src="./docs/img/用户端首页.png" alt="用户端首页展示" width="100%" />
-        <p><strong>用户端首页</strong></p>
-      </td>
-      <td align="center" width="50%">
-        <img src="./docs/img/相册页面.png" alt="相册页面展示" width="100%" />
-        <p><strong>相册页面</strong></p>
-      </td>
-    </tr>
-    <tr>
-      <td align="center" width="50%">
-        <img src="./docs/img/即时通讯.png" alt="即时通讯展示" width="100%" />
-        <p><strong>即时通讯</strong></p>
-      </td>
-      <td align="center" width="50%">
-        <img src="./docs/img/管理端页面.png" alt="管理端页面展示" width="100%" />
-        <p><strong>管理端页面</strong></p>
-      </td>
-    </tr>
-  </table>
-</div>
+### 即时通讯
+- 好友关系管理
+- 群组聊天
+- 私聊与群聊消息
+- 消息已读状态
+- WebSocket 实时通讯
+- 消息撤回功能
 
-## 技术栈
+### 相册系统
+- 相册集管理
+- 图片展示
+- 密码保护访问
 
-### 后端
+### 钱包体系
+- 多币种钱包
+- 资产统计
+- 交易记录
 
-- Java 17
-- Spring Boot 3
-- MyBatis-Plus
-- Sa-Token
-- MySQL
-- Redis
-- Redisson
-- WebSocket
+### 后台管理
+- 用户管理
+- 角色权限管理
+- 内容审核
+- 系统配置
+- 字典管理
+- 登录日志
+- 聊天记录管理
 
-### 前端
-
-- Vue 3
-- Vite
-- TypeScript
-- Pinia
-- Vue Router
-- Element Plus
-- ECharts
-- Tailwind CSS
+### 文件存储
+- 本地存储
+- 阿里云 OSS（支持扩展）
 
 ## 项目结构
 
-```text
+```
 xiaoyu-blog
-├─ sql/                         数据库脚本
-├─ web-ui-admin/               管理后台前端
-├─ web-ui-user/                用户端前端
-├─ xiaoyu-common/              通用模块
-├─ xiaoyu-framework/           框架核心模块
-├─ xiaoyu-system/              系统业务模块
-├─ xiaoyu-modules/             业务模块聚合
-│  ├─ xiaoyu-user/             用户模块
-│  ├─ xiaoyu-content/          内容模块
-│  ├─ xiaoyu-message/          留言模块
-│  ├─ xiaoyu-chat/             聊天模块
-│  └─ xiaoyu-social/           社交模块
-├─ xiaoyu-admin/               后台接口模块
-└─ xiaoyu-server/              Spring Boot 启动模块
+├─ sql/                         # 数据库脚本
+├─ web-ui-admin/               # 管理后台前端
+├─ web-ui-user/                # 用户端前端
+├─ xiaoyu-common/              # 通用模块（注解、异常、工具类）
+├─ xiaoyu-framework/           # 框架核心模块（配置、安全、Web）
+├─ xiaoyu-system/              # 系统业务模块（文件、系统配置）
+├─ xiaoyu-modules/             # 业务模块聚合
+│  ├─ xiaoyu-user/             # 用户模块
+│  ├─ xiaoyu-content/          # 内容模块（文章、相册）
+│  ├─ xiaoyu-message/          # 留言模块
+│  ├─ xiaoyu-chat/             # 聊天模块
+│  └─ xiaoyu-social/           # 社交模块
+├─ xiaoyu-admin/               # 后台接口模块
+└─ xiaoyu-server/              # Spring Boot 启动模块
 ```
 
 ## 运行环境
 
-建议使用以下环境版本：
-
-- JDK 17
+- JDK 17+
 - Maven 3.9+
 - Node.js 20+
 - MySQL 8.0+
@@ -133,29 +123,29 @@ cd xiaoyu-blog
 
 ### 2. 初始化数据库
 
-将 [sql/xiaoyu-blog.sql](./sql/xiaoyu-blog.sql) 导入到本地 MySQL 数据库中，并创建名为 `xiaoyu-blog` 的数据库。
+创建数据库并导入 SQL 文件：
+
+```sql
+CREATE DATABASE xiaoyu-blog DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+source sql/xiaoyu-blog.sql
+```
 
 ### 3. 配置后端
 
-开发环境配置文件位于：
+配置文件位于：
+- `xiaoyu-server/src/main/resources/application.yml`
+- `xiaoyu-server/src/main/resources/application-dev.yml`
 
-- [xiaoyu-server/src/main/resources/application.yml](./xiaoyu-server/src/main/resources/application.yml)
-- [xiaoyu-server/src/main/resources/application-dev.yml](./xiaoyu-server/src/main/resources/application-dev.yml)
+修改以下配置：
+- MySQL 连接信息（地址、用户名、密码）
+- Redis 连接信息（地址、密码）
 
-请根据你的本地环境修改以下配置：
-
-- MySQL 连接地址、用户名、密码
-- Redis 地址与密码
-
-默认开发环境端口：
-
+默认端口：
 - 后端：`8080`
 - 管理端前端：`3001`
-- 用户端前端：默认通常为 `5173`
+- 用户端前端：`5173`
 
 ### 4. 启动后端
-
-在项目根目录执行：
 
 ```bash
 mvn -pl xiaoyu-server -am spring-boot:run
@@ -177,17 +167,16 @@ npm install
 npm run dev
 ```
 
-## 默认代理说明
+## 默认代理配置
 
-当前前端开发代理默认指向本地后端：
+前端开发环境默认代理配置：
 
-- 管理端代理到 `http://127.0.0.1:8080`
-- 用户端代理到 `http://127.0.0.1:8080`
+- 管理端：`http://127.0.0.1:8080`
+- 用户端：`http://127.0.0.1:8080`
 
-如需修改，请查看：
-
-- [web-ui-admin/vite.config.ts](./web-ui-admin/vite.config.ts)
-- [web-ui-user/vite.config.ts](./web-ui-user/vite.config.ts)
+修改代理请查看：
+- `web-ui-admin/vite.config.ts`
+- `web-ui-user/vite.config.ts`
 
 ## 适用场景
 
@@ -199,18 +188,21 @@ npm run dev
 
 ## 交流反馈
 
-- QQ 群：`1090823737`
+- QQ 群：1090823737
 
-## 贡献说明
+## 贡献指南
 
-欢迎提交 `Issue` 和 `Pull Request` 来帮助完善项目。
+欢迎提交 Issue 和 Pull Request 来帮助完善项目。
 
 提交代码前建议：
-
 - 保持提交内容聚焦，避免混入无关修改
-- 优先补充必要的说明、注释或测试
+- 补充必要的说明、注释或测试
 - 对破坏性变更提前进行说明
+
+## 许可证
+
+本项目仅提供源代码参考，禁止直接商用。
 
 ## 致谢
 
-感谢每一位访问、使用、反馈和参与改进这个项目的开发者。如果这个项目对你有帮助，欢迎在 Gitee 上点个 `Star` 支持一下。
+感谢每一位访问、使用、反馈和参与改进这个项目的开发者。如果这个项目对你有帮助，欢迎在 Gitee 上点个 Star 支持一下。
