@@ -84,6 +84,33 @@
 - 本地存储
 - 阿里云 OSS（支持扩展）
 
+## 界面展示
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <img src="./docs/img/用户端首页.png" alt="用户端首页展示" width="100%" />
+        <p><strong>用户端首页</strong></p>
+      </td>
+      <td align="center" width="50%">
+        <img src="./docs/img/相册页面.png" alt="相册页面展示" width="100%" />
+        <p><strong>相册页面</strong></p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" width="50%">
+        <img src="./docs/img/即时通讯.png" alt="即时通讯展示" width="100%" />
+        <p><strong>即时通讯</strong></p>
+      </td>
+      <td align="center" width="50%">
+        <img src="./docs/img/管理端页面.png" alt="管理端页面展示" width="100%" />
+        <p><strong>管理端页面</strong></p>
+      </td>
+    </tr>
+  </table>
+</div>
+
 ## 项目结构
 
 ```
