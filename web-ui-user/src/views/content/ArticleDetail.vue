@@ -73,6 +73,7 @@ const replyingToUser = ref<string>('');
 const submittingComment = ref(false);
 const togglingTop = ref(false);
 const togglingFeatured = ref(false);
+const likeSubmitting = ref(false);
 
 // ==================== 计算属性 ====================
 const articleId = computed(() => Number(route.params.id));
@@ -149,7 +150,8 @@ const loadRelatedArticles = async (categoryId: number) => {
 
 const handleLike = async () => {
   if (!userStore.isLoggedIn) { toast.warning('请先登录'); return; }
-  if (!article.value) return;
+  if (!article.value || likeSubmitting.value) return;
+  likeSubmitting.value = true;
   try {
     if (article.value.hasLiked) {
       await unlikeArticle(articleId.value);
@@ -170,6 +172,8 @@ const handleLike = async () => {
     } else {
       toast.error('操作失败');
     }
+  } finally {
+    likeSubmitting.value = false;
   }
 };
 
@@ -414,7 +418,7 @@ watch(() => route.params.id, (newId, oldId) => {
         <div class="article-left-col">
           <div class="side-actions-sticky">
             <div class="side-actions-inner">
-              <button @click="handleLike" class="side-action-btn" :class="{ active: article.hasLiked }" title="点赞">
+              <button @click="handleLike" class="side-action-btn" :class="{ active: article.hasLiked }" :disabled="likeSubmitting" title="点赞">
                 <Heart :class="['w-5 h-5', article.hasLiked && 'fill-current']" />
                 <span class="side-action-count">{{ formatNumber(article.likes) }}</span>
               </button>
@@ -525,8 +529,8 @@ watch(() => route.params.id, (newId, oldId) => {
           <!-- 互动栏 - 底部（大屏隐藏，左侧浮动栏替代） -->
           <div class="article-bottom-actions px-6 sm:px-10 py-5 bg-gray-50/80 dark:bg-slate-800/50 border-t border-gray-100 dark:border-slate-700/50">
             <div class="flex flex-wrap items-center gap-3">
-              <button @click="handleLike" :class="[
-                'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all',
+              <button @click="handleLike" :disabled="likeSubmitting" :class="[
+                'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all disabled:opacity-60 disabled:cursor-not-allowed',
                 article.hasLiked
                   ? 'bg-red-500 text-white shadow-md shadow-red-500/20'
                   : 'bg-white dark:bg-slate-700 text-gray-600 dark:text-slate-300 border border-gray-200 dark:border-slate-600 hover:border-red-200 dark:hover:border-red-800/40 hover:text-red-500'

@@ -115,6 +115,7 @@ const tabs = computed(() => [
   { key: 'binding', label: '账号绑定', icon: Link },
   { key: 'settings', label: '账号设置', icon: Settings },
 ]);
+const activeTabMeta = computed(() => tabs.value.find(tab => tab.key === activeTab.value));
 
 const handleLogout = () => {
   userStore.logout();
@@ -244,7 +245,7 @@ onMounted(async () => {
       </div>
 
       <!-- 手机端标签导航 -->
-      <div class="sticky top-0 z-20 px-3 pb-2 rounded-2xl bg-white/60 dark:bg-slate-900/55 backdrop-blur-xl border border-white/70 dark:border-slate-700/35 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.42)]">
+      <div class="sticky top-[calc(var(--site-header-height,4rem)+8px)] z-20 px-3 pb-2 rounded-2xl bg-white/60 dark:bg-slate-900/55 backdrop-blur-xl border border-white/70 dark:border-slate-700/35 shadow-[0_18px_50px_-36px_rgba(15,23,42,0.42)]">
         <div class="forum-tabs overflow-x-auto scrollbar-hide">
           <button
             v-for="tab in tabs" :key="tab.key"
@@ -398,11 +399,11 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- ==================== PC端论坛式布局 ==================== -->
-    <div class="hidden lg:flex max-w-[1200px] mx-auto px-4 py-6 gap-5">
+    <!-- ==================== PC端工作台布局 ==================== -->
+    <div class="hidden lg:grid profile-desktop-shell">
 
       <!-- 左侧用户栏 -->
-      <aside class="w-[280px] flex-shrink-0 space-y-4">
+      <aside class="profile-sidebar space-y-4">
         <!-- 用户信息卡 -->
         <div class="forum-panel">
           <div class="forum-panel-header">个人信息</div>
@@ -480,7 +481,39 @@ onMounted(async () => {
       </aside>
 
       <!-- 右侧内容区 -->
-      <main class="flex-1 min-w-0 space-y-4">
+      <main class="profile-main min-w-0 space-y-4">
+        <section class="profile-workspace-hero">
+          <div class="min-w-0">
+            <p class="profile-workspace-kicker">个人中心</p>
+            <h1>{{ activeTabMeta?.label || '个人中心' }}</h1>
+            <div class="profile-workspace-meta">
+              <span>{{ userStore.userInfo?.nickname || userStore.userInfo?.username }}</span>
+              <span v-if="activeTab === 'messages' && siteConfigStore.messageEnabled">{{ messagesTab === 'posts' ? '我的发布' : '我的点赞' }}</span>
+              <span v-if="activeTab === 'blog'">{{ blogTab === 'articles' ? '文章' : blogTab === 'columns' ? '专栏' : '订阅' }}</span>
+            </div>
+          </div>
+          <div class="profile-workspace-actions">
+            <button
+              v-if="activeTab === 'blog' && blogTab === 'articles'"
+              @click="publishNewArticle"
+              :disabled="!hasPermission('article:publish')"
+              class="profile-hero-action"
+            >
+              <Plus class="w-4 h-4" />
+              <span>发布文章</span>
+            </button>
+            <button
+              v-if="activeTab === 'blog' && blogTab === 'columns'"
+              @click="createNewColumn"
+              :disabled="!hasPermission('column:create')"
+              class="profile-hero-action"
+            >
+              <Plus class="w-4 h-4" />
+              <span>创建专栏</span>
+            </button>
+          </div>
+        </section>
+
         <!-- 标签页导航 -->
         <div class="forum-panel">
           <div class="forum-tabs">
@@ -881,6 +914,144 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.profile-page {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(244, 63, 94, 0.08), transparent 30%),
+    radial-gradient(circle at 88% 8%, rgba(59, 130, 246, 0.08), transparent 28%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.82), rgba(248, 250, 252, 0.98));
+}
+
+.dark .profile-page {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(244, 63, 94, 0.12), transparent 32%),
+    radial-gradient(circle at 88% 6%, rgba(59, 130, 246, 0.1), transparent 30%),
+    linear-gradient(180deg, rgba(2, 6, 23, 0.72), rgba(15, 23, 42, 0.96));
+}
+
+.profile-desktop-shell {
+  width: min(1280px, calc(100vw - 48px));
+  margin: 0 auto;
+  grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  gap: 24px;
+  padding: 28px 0 40px;
+}
+
+.profile-sidebar {
+  position: sticky;
+  top: calc(var(--site-header-height, 4rem) + 24px);
+  align-self: start;
+}
+
+.profile-main {
+  min-height: calc(100vh - var(--site-header-height, 4rem) - 56px);
+}
+
+.profile-workspace-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 112px;
+  padding: 22px 24px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.72)),
+    linear-gradient(135deg, rgba(244, 63, 94, 0.08), rgba(59, 130, 246, 0.08));
+  box-shadow: 0 20px 60px -42px rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(18px);
+}
+
+.dark .profile-workspace-hero {
+  border-color: rgba(51, 65, 85, 0.72);
+  background:
+    linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.78)),
+    linear-gradient(135deg, rgba(244, 63, 94, 0.1), rgba(59, 130, 246, 0.1));
+}
+
+.profile-workspace-kicker {
+  margin: 0 0 6px;
+  color: #e11d48;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dark .profile-workspace-kicker {
+  color: #fb7185;
+}
+
+.profile-workspace-hero h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.dark .profile-workspace-hero h1 {
+  color: #f8fafc;
+}
+
+.profile-workspace-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.profile-workspace-meta span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(226, 232, 240, 0.82);
+}
+
+.dark .profile-workspace-meta {
+  color: #cbd5e1;
+}
+
+.dark .profile-workspace-meta span {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(51, 65, 85, 0.78);
+}
+
+.profile-workspace-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.profile-hero-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(135deg, #e11d48, #f97316);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 14px 34px -22px rgba(225, 29, 72, 0.7);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.profile-hero-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 38px -22px rgba(225, 29, 72, 0.85);
+}
+
+.profile-hero-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -906,5 +1077,57 @@ onMounted(async () => {
 .tab-slide-leave-to {
   opacity: 0;
   transform: translateY(-8px);
+}
+
+:deep(.forum-panel) {
+  border-radius: 8px;
+  border: 1px solid rgba(226, 232, 240, 0.76);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 18px 54px -42px rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(16px);
+}
+
+.dark :deep(.forum-panel) {
+  border-color: rgba(51, 65, 85, 0.72);
+  background: rgba(15, 23, 42, 0.74);
+  box-shadow: 0 18px 54px -42px rgba(0, 0, 0, 0.65);
+}
+
+:deep(.forum-panel-header) {
+  min-height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.72);
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.dark :deep(.forum-panel-header) {
+  border-bottom-color: rgba(51, 65, 85, 0.72);
+  color: #f8fafc;
+}
+
+:deep(.forum-tabs) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+}
+
+:deep(.forum-tab) {
+  min-height: 38px;
+  border-radius: 8px;
+}
+
+:deep(.forum-sub-tab) {
+  border-radius: 8px;
+}
+
+@media (max-width: 1023px) {
+  .profile-page {
+    background:
+      radial-gradient(circle at 16% 0%, rgba(244, 63, 94, 0.08), transparent 34%),
+      linear-gradient(180deg, rgba(248, 250, 252, 0.92), rgba(248, 250, 252, 1));
+  }
 }
 </style>

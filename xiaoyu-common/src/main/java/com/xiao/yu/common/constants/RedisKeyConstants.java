@@ -266,60 +266,6 @@ public class RedisKeyConstants {
     public static final String ARTICLE_VIEWS = "im:article:views:";
 
     /**
-     * ========== 文章点赞缓存 ==========
-     */
-
-    /**
-     * 文章点赞用户集合
-     * Key: im:article:like:{articleId}
-     * Value: Set<Long>（点赞用户 ID 集合）
-     * TTL: 无过期（由定时任务同步后清理）
-     *
-     * 使用场景：
-     * - 记录某篇文章被哪些用户点赞
-     * - 快速判断用户是否已点赞（SISMEMBER O(1)）
-     */
-    public static final String ARTICLE_LIKE = "im:article:like:";
-
-    /**
-     * 文章取消点赞用户集合
-     * Key: im:article:unlike:{articleId}
-     * Value: Set<Long>（取消点赞的用户 ID 集合）
-     * TTL: 无过期（由定时任务同步后清理）
-     *
-     * 使用场景：
-     * - 记录某篇文章被哪些用户取消了点赞
-     * - 定时任务同步时批量删除数据库记录
-     */
-    public static final String ARTICLE_UNLIKE = "im:article:unlike:";
-
-    /**
-     * 待同步点赞变更的文章 ID 集合
-     * Key: im:article:like:pending
-     * Value: Set<Long>（有待同步点赞变更的文章 ID）
-     * TTL: 无过期
-     *
-     * 使用场景：
-     * - 定时任务扫描此集合，获取需要同步的文章 ID
-     * - 避免全量扫描 Redis key
-     */
-    public static final String ARTICLE_LIKE_PENDING = "im:article:like:pending";
-
-    /**
-     * 构建文章点赞集合 Key
-     */
-    public static String buildArticleLikeKey(Long articleId) {
-        return ARTICLE_LIKE + articleId;
-    }
-
-    /**
-     * 构建文章取消点赞集合 Key
-     */
-    public static String buildArticleUnlikeKey(Long articleId) {
-        return ARTICLE_UNLIKE + articleId;
-    }
-
-    /**
      * ========== 工具方法 ==========
      */
     

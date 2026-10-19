@@ -117,12 +117,6 @@ const recommendedPosts = computed(() => {
     .slice(0, 5);
 });
 
-const heroCategories = computed(() => {
-  return [...articleCategories.value]
-    .sort((a, b) => b.articleCount - a.articleCount)
-    .slice(0, 5);
-});
-
 // 标签云（使用真实数据）
 const tagCloud = computed(() => {
   return tags.value.map(tag => ({
@@ -397,13 +391,6 @@ const totalViews = computed(() => {
   return blogPosts.value.reduce((sum, post) => sum + post.views, 0);
 });
 
-const heroMetrics = computed(() => [
-  { label: '文章', value: total.value || blogPosts.value.length, suffix: '篇' },
-  { label: '分类', value: categoryCount.value, suffix: '类' },
-  { label: '专栏', value: columns.value.length, suffix: '个' },
-  { label: '阅读', value: totalViews.value, suffix: '次' }
-]);
-
 onMounted(async () => {
   // 核心数据统一加载，全部完成后一起渲染，避免模块参差不齐地蹦出来
   loading.value = true;
@@ -527,80 +514,6 @@ onMounted(async () => {
                 {{ siteConfigStore.siteDescription }}
                 <span>从精选推荐开始，也可以直接按分类、标签或关键词继续探索。</span>
               </p>
-
-            </div>
-
-            <div class="blog-hero__aside">
-              <div class="blog-hero__stats">
-                <div class="blog-hero__stats-head">
-                  <div class="blog-hero__stats-title">数据概览</div>
-                </div>
-                <div class="blog-hero__stats-grid">
-                  <div class="blog-hero__stat">
-                    <div class="blog-hero__stat-label">当前文章</div>
-                    <div class="blog-hero__stat-value">{{ total }}</div>
-                  </div>
-                  <div class="blog-hero__stat">
-                    <div class="blog-hero__stat-label">精选推荐</div>
-                    <div class="blog-hero__stat-value">{{ featuredArticles.length }}</div>
-                  </div>
-                  <div class="blog-hero__stat">
-                    <div class="blog-hero__stat-label">分类覆盖</div>
-                    <div class="blog-hero__stat-value">{{ categoryCount }}</div>
-                  </div>
-                  <div class="blog-hero__stat">
-                    <div class="blog-hero__stat-label">热门专栏</div>
-                    <div class="blog-hero__stat-value">{{ columns.length }}</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="blog-hero__categories">
-                <div class="blog-hero__categories-head">
-                  <div class="blog-hero__categories-title">
-                    <Hash class="w-4 h-4" />
-                    热门分类
-                  </div>
-                  <button
-                    @click="handleCategoryChange(null)"
-                    class="blog-hero__categories-link"
-                  >
-                    查看全部
-                  </button>
-                </div>
-
-                <div class="blog-hero__categories-list">
-                  <button
-                    v-for="category in heroCategories"
-                    :key="category.id"
-                    @click="handleCategoryChange(category.id)"
-                    :class="[
-                      'blog-hero__category-chip',
-                      selectedCategoryId === category.id
-                        ? 'blog-hero__category-chip--active'
-                        : 'blog-hero__category-chip--idle'
-                    ]"
-                  >
-                    <span>{{ category.name }}</span>
-                    <span
-                      :class="[
-                        'blog-hero__category-count',
-                        selectedCategoryId === category.id
-                          ? 'blog-hero__category-count--active'
-                          : 'blog-hero__category-count--idle'
-                      ]"
-                    >
-                      {{ category.articleCount }}
-                    </span>
-                  </button>
-                  <span
-                    v-if="heroCategories.length === 0"
-                    class="blog-hero__category-empty"
-                  >
-                    分类数据加载后会展示在这里
-                  </span>
-                </div>
-              </div>
 
             </div>
           </div>
@@ -1300,8 +1213,6 @@ onMounted(async () => {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
-  gap: 28px;
   align-items: center;
   width: min(1280px, calc(100vw - 32px));
   margin: 0 auto;
@@ -1310,7 +1221,7 @@ onMounted(async () => {
 }
 
 .blog-hero__content {
-  max-width: 720px;
+  max-width: 760px;
 }
 
 .blog-hero__eyebrow {
@@ -1348,192 +1259,6 @@ onMounted(async () => {
 
 .blog-hero__description span {
   color: rgba(255, 255, 255, 0.72);
-}
-
-
-.blog-hero__aside {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.blog-hero__stats,
-.blog-hero__categories {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.16));
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 18px 44px -30px rgba(15, 23, 42, 0.42);
-  backdrop-filter: blur(16px);
-}
-
-.blog-hero--video .blog-hero__stats,
-.blog-hero--video .blog-hero__categories {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.2), rgba(15, 23, 42, 0.08));
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 18px 44px -30px rgba(15, 23, 42, 0.2);
-  backdrop-filter: blur(6px) saturate(1.08);
-}
-
-.blog-hero--video .blog-hero__stats-grid {
-  border-top-color: rgba(255, 255, 255, 0.08);
-}
-
-.blog-hero--video .blog-hero__stat:not(:last-child) {
-  border-right-color: rgba(255, 255, 255, 0.08);
-}
-
-.blog-hero--video .blog-hero__category-chip--idle {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
-.blog-hero--video .blog-hero__category-count--idle {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.blog-hero__stats {
-  padding: 18px;
-  border-radius: 24px;
-}
-
-.blog-hero__stats-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.blog-hero__stats-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.blog-hero__stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.blog-hero__stat {
-  padding: 18px 14px 14px;
-  background: transparent;
-  border: none;
-}
-
-.blog-hero__stat:not(:last-child) {
-  border-right: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.blog-hero__stat-label {
-  color: rgba(255, 255, 255, 0.76);
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-
-.blog-hero__stat-value {
-  font-size: clamp(1.6rem, 2.4vw, 2rem);
-  font-weight: 800;
-  line-height: 1;
-}
-
-.blog-hero__categories {
-  padding: 18px;
-  border-radius: 24px;
-}
-
-.blog-hero__categories-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.blog-hero__categories-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.blog-hero__categories-link {
-  color: rgba(255, 255, 255, 0.74);
-  font-size: 12px;
-  transition: color 0.2s ease, opacity 0.2s ease;
-}
-
-.blog-hero__categories-link:hover {
-  color: #fff;
-}
-
-.blog-hero__categories-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.blog-hero__category-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  font-size: 13px;
-  font-weight: 600;
-  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-}
-
-.blog-hero__category-chip:hover {
-  transform: translateY(-1px);
-}
-
-.blog-hero__category-chip--idle {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.88);
-  border-color: rgba(255, 255, 255, 0.14);
-}
-
-.blog-hero__category-chip--active {
-  background: rgba(255, 255, 255, 0.96);
-  color: color-mix(in srgb, var(--theme-color) 84%, black);
-  border-color: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 14px 30px -24px rgba(var(--theme-color-rgb), 0.4);
-}
-
-.blog-hero__category-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.blog-hero__category-count--idle {
-  background: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.blog-hero__category-count--active {
-  background: rgba(var(--theme-color-rgb), 0.12);
-  color: color-mix(in srgb, var(--theme-color) 84%, black);
-}
-
-.blog-hero__category-empty {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 13px;
 }
 
 .blog-hero__waves {
@@ -1652,34 +1377,6 @@ onMounted(async () => {
     line-height: 1.8;
   }
 
-
-  .blog-hero__stats {
-    padding: 16px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.19));
-    border-color: rgba(255, 255, 255, 0.28);
-  }
-
-  .blog-hero--video .blog-hero__stats {
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0.05));
-    border-color: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(4px) saturate(1.05);
-  }
-
-  .blog-hero__stats-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .blog-hero__categories {
-    padding: 16px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.19));
-    border-color: rgba(255, 255, 255, 0.28);
-  }
-
-  .blog-hero--video .blog-hero__categories {
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0.05));
-    border-color: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(4px) saturate(1.05);
-  }
 
   .blog-hero__grid {
     width: calc(100vw - 20px);
