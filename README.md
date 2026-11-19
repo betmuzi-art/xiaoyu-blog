@@ -10,12 +10,46 @@
     <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8.0" />
     <img src="https://img.shields.io/badge/Redis-6%2B-DC382D?style=flat-square&logo=redis&logoColor=white" alt="Redis 6+" />
     <img src="https://img.shields.io/badge/License-Source%20Available-blue?style=flat-square" alt="License Source Available" />
+    <a href="https://www.apophiscode.com/sign-up?aff=I39t" target="_blank">
+      <img src="https://img.shields.io/badge/Sponsored%20by-ApophisCode-6C5CE7?style=flat-square" alt="Sponsored by ApophisCode" />
+    </a>
   </p>
   <p>
     <strong>演示站点：</strong>
     <a href="https://www.yuforum.cn/" target="_blank">https://www.yuforum.cn/</a>
   </p>
 </div>
+
+## 赞助支持
+
+<div align="center">
+
+  <a href="https://www.apophiscode.com/sign-up?aff=I39t" target="_blank">
+    <img src="https://img.shields.io/badge/ApophisCode-AI%20%E6%A8%A1%E5%9E%8B%E9%A2%9D%E5%BA%A6%E6%94%AF%E6%8C%81-6C5CE7?style=for-the-badge&labelColor=1A1A2E" alt="ApophisCode · AI 模型额度支持" />
+  </a>
+
+  <br /><br />
+
+  <h3>⚡ 首席赞助商</h3>
+
+  <table>
+    <tr>
+      <td align="center" valign="middle" width="200">
+        <h2>ApophisCode</h2>
+        <sub>AI 模型算力 · 额度支持</sub>
+      </td>
+      <td align="left" valign="middle">
+        <p>本项目的 AI 能力建设由 <strong>ApophisCode</strong> 提供模型额度支持：</p>
+        <p>开发期的代码编写、代码审查与接口联调，上线后的内容摘要、语义检索与 RAG 问答推理，均由 ApophisCode 提供的模型额度支撑。</p>
+      </td>
+    </tr>
+  </table>
+
+</div>
+
+---
+
+一个基于 `Spring Boot 3`、`Vue 3`、`MySQL`、`Redis` 构建的前后端分离博客社区项目，包含博客内容发布、留言互动、说说动态、弹幕墙、相册、即时通讯、后台管理、权限控制等完整能力，适合作为个人博客、社区网站或学习型项目的基础工程。
 
 ## 项目简介
 
