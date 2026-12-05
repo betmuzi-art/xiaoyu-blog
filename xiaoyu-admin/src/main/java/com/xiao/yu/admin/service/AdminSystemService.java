@@ -2,6 +2,7 @@ package com.xiao.yu.admin.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.xiao.yu.ai.config.AiConfig;
 import com.xiao.yu.common.result.PageResult;
 import com.xiao.yu.framework.web.PageUtils;
 import com.xiao.yu.system.service.SysConfigService;
@@ -64,23 +65,45 @@ public class AdminSystemService {
 
     /**
      * 获取指定分组的系统配置
+     *
+     * <p>ai 分组含模型密钥，返回前必须脱敏，避免密钥泄漏到浏览器。
+     *
      * @param group 配置分组
      * @return 配置信息
      */
     public Map<String, String> getSysConfig(String group) {
-        return sysConfigService.getGroupConfig(group);
+        Map<String, String> config = sysConfigService.getGroupConfig(group);
+        if (AI_GROUP.equals(group) && config.containsKey("apiKey")) {
+            config.put("apiKey", AiConfig.maskApiKey(config.get("apiKey")));
+        }
+        return config;
     }
 
     /**
      * 保存指定分组配置；当分组为 oauth 时同步刷新运行时配置
+     *
+     * <p>ai 分组会识别前端回传的脱敏占位值：若用户没有改动密钥，
+     * 前端提交的是 sk-****abcd 这类掩码，此时必须保留数据库中的真实密钥，
+     * 否则会把 key 覆盖成掩码导致 AI 全部失效。
+     *
      * @param group 配置分组
      * @param configs 配置信息
      */
     @Transactional(rollbackFor = Exception.class)
     public void saveSysConfig(String group, Map<String, String> configs) {
-        sysConfigService.saveGroupConfig(group, configs);
+        Map<String, String> toSave = configs;
+        if (AI_GROUP.equals(group) && configs != null && configs.containsKey("apiKey")) {
+            toSave = new java.util.LinkedHashMap<>(configs);
+            if (AiConfig.looksMasked(toSave.get("apiKey"))) {
+                toSave.remove("apiKey");
+            }
+        }
+        sysConfigService.saveGroupConfig(group, toSave);
         if ("oauth".equals(group)) {
             oAuthProperties.reload();
         }
     }
+
+    /** AI 配置分组名 */
+    private static final String AI_GROUP = "ai";
 }

@@ -1,9 +1,11 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed, onMounted, defineAsyncComponent, watch } from 'vue';
-import { X, Upload, Image as ImageIcon, Loader2 } from 'lucide-vue-next';
+import { X, Upload, Image as ImageIcon, Loader2, Sparkles, WandSparkles } from 'lucide-vue-next';
 import { ElMessage } from 'element-plus';
 import AsyncComponentLoading from '@/components/common/AsyncComponentLoading.vue';
 import AsyncComponentError from '@/components/common/AsyncComponentError.vue';
+import AiWriteAssistant from '@/components/ai/AiWriteAssistant.vue';
+import { generateContent } from '@/api/ai';
 
 const MarkdownEditor = defineAsyncComponent({
   loader: () => import('@/components/common/MarkdownEditor.vue'),
@@ -68,6 +70,17 @@ const uploadingCover = ref(false);
 
 // 显示封面上传器
 const showCoverUpload = ref(false);
+
+// ==================== AI 能力 ====================
+
+// AI 生成摘要/标签中
+const generatingSummary = ref(false);
+
+// 写作助手面板显隐
+const showAiAssistant = ref(false);
+
+// 是否有可用的正文内容
+const hasArticleContent = computed(() => !!formData.value.content.trim());
 
 // 热门标签
 const hotTags = ref<TagVO[]>([]);
@@ -202,12 +215,88 @@ const handleMarkdownImageUpload = async (event: Event, insertImage: Function, fi
 
 // 关闭弹窗
 const handleClose = () => {
+  showAiAssistant.value = false;
   emit('close');
   emit('update:modelValue', false);
 };
 
+// ==================== AI 方法 ====================
+
+/** AI 生成摘要与标签，回填到表单（标签去重，不覆盖用户已填标签） */
+const handleAiGenerateSummary = async () => {
+  const content = formData.value.content.trim();
+  if (!content) {
+    ElMessage.warning('请先填写文章内容，再生成摘要');
+    return;
+  }
+
+  generatingSummary.value = true;
+  try {
+    const res = await generateContent({
+      title: formData.value.title.trim() || undefined,
+      content,
+      wantTags: true,
+      wantKeywords: true,
+    });
+    const data = extractApiData(res);
+
+    let applied = 0;
+
+    // 摘要回填
+    if (data?.summary?.trim()) {
+      formData.value.summary = data.summary.trim();
+      applied += 1;
+    }
+
+    // 标签追加去重，保留用户已填标签
+    if (data?.tags?.length) {
+      let added = 0;
+      data.tags.forEach((tag) => {
+        const name = tag?.trim();
+        if (name && !formData.value.tags.includes(name)) {
+          formData.value.tags.push(name);
+          added += 1;
+        }
+      });
+      if (added > 0) applied += 1;
+    }
+
+    if (applied === 0) {
+      ElMessage.warning('AI 未返回可用内容，请调整正文后重试');
+      return;
+    }
+
+    ElMessage.success('已生成摘要与标签');
+  } catch (error: unknown) {
+    console.error('AI 生成摘要失败:', error);
+    ElMessage.error(resolveErrorMessage(error, 'AI 生成失败，请稍后重试'));
+  } finally {
+    generatingSummary.value = false;
+  }
+};
+
+/** 应用写作助手结果到正文或标题（用户确认后才写入） */
+const handleApplyAiResult = (payload: { target: 'content' | 'title'; text: string; append?: boolean }) => {
+  if (payload.target === 'title') {
+    formData.value.title = payload.text;
+    ElMessage.success('标题已更新');
+    return;
+  }
+
+  if (payload.append) {
+    const base = formData.value.content.replace(/\s+$/, '');
+    formData.value.content = base ? `${base}\n\n${payload.text}` : payload.text;
+    ElMessage.success('已追加到正文');
+    return;
+  }
+
+  formData.value.content = payload.text;
+  ElMessage.success('正文已更新');
+};
+
 // 重置表单
 const resetForm = () => {
+  showAiAssistant.value = false;
   formData.value = {
     title: '',
     cover: '',
@@ -433,15 +522,31 @@ watch(() => props.modelValue, async (visible) => {
 
             <!-- 文章简介 -->
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                文章简介
-              </label>
+              <div class="flex items-center justify-between gap-3 mb-2">
+                <label class="block text-sm font-medium text-gray-700 dark:text-slate-300">
+                  文章简介
+                </label>
+                <button
+                  type="button"
+                  @click="handleAiGenerateSummary"
+                  :disabled="generatingSummary || !hasArticleContent"
+                  :title="!hasArticleContent ? '请先填写文章内容' : '根据正文生成摘要与标签'"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Loader2 v-if="generatingSummary" class="w-3.5 h-3.5 animate-spin" />
+                  <Sparkles v-else class="w-3.5 h-3.5" />
+                  <span>{{ generatingSummary ? '生成中...' : 'AI 生成摘要与标签' }}</span>
+                </button>
+              </div>
               <textarea
                 v-model="formData.summary"
                 placeholder="请输入文章简介（可选，留空将自动截取）"
                 rows="3"
                 class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-lg text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 transition-all resize-none"
               ></textarea>
+              <p class="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                AI 会依据当前正文生成摘要，并把推荐标签追加到「标签」中（不会覆盖你已填写的标签）。
+              </p>
             </div>
 
             <!-- 分类 -->
@@ -526,9 +631,36 @@ watch(() => props.modelValue, async (visible) => {
 
             <!-- 文章内容 - Markdown 编辑器 -->
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                <span class="text-red-500">*</span> 文章内容
-              </label>
+              <div class="flex items-center justify-between gap-3 mb-2">
+                <label class="block text-sm font-medium text-gray-700 dark:text-slate-300">
+                  <span class="text-red-500">*</span> 文章内容
+                </label>
+                <button
+                  type="button"
+                  @click="showAiAssistant = !showAiAssistant"
+                  :title="hasArticleContent ? '打开 AI 写作助手' : '请先填写一些正文内容'"
+                  :class="[
+                    'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors',
+                    showAiAssistant
+                      ? 'bg-indigo-500 text-white hover:bg-indigo-600'
+                      : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50'
+                  ]"
+                >
+                  <WandSparkles class="w-3.5 h-3.5" />
+                  <span>AI 写作助手</span>
+                </button>
+              </div>
+
+              <!-- AI 写作助手面板 -->
+              <div v-if="showAiAssistant" class="mb-3">
+                <AiWriteAssistant
+                  :title="formData.title"
+                  :content="formData.content"
+                  @apply="handleApplyAiResult"
+                  @close="showAiAssistant = false"
+                />
+              </div>
+
               <MarkdownEditor
                 v-model="formData.content"
                 v-model:html="formData.contentHtml"

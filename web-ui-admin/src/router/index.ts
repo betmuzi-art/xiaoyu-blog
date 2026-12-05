@@ -130,6 +130,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '第三方登录', icon: 'Link' }
       },
       {
+        path: 'settings/ai',
+        name: 'AiSettings',
+        component: () => import('@/views/settings/AiSettings.vue'),
+        meta: { title: 'AI 配置', icon: 'MagicStick' }
+      },
+      {
         path: 'settings/login-logs',
         name: 'LoginLogs',
         component: () => import('@/views/settings/LoginLogs.vue'),

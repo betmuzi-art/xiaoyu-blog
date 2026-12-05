@@ -15,6 +15,7 @@
     <description>业务功能模块聚合</description>
 
     <modules>
+        <module>xiaoyu-ai</module>
         <module>xiaoyu-content</module>
         <module>xiaoyu-message</module>
         <module>xiaoyu-chat</module>

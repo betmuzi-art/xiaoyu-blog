@@ -1,9 +1,44 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick, reactive } from 'vue'
+import type { Component } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useSiteConfigStore } from '@/stores/siteConfig'
-import { Bell, Search } from '@element-plus/icons-vue'
+import { Bell } from '@element-plus/icons-vue'
+import {
+  BookMarked,
+  ChevronRight,
+  ClipboardCheck,
+  CloudUpload,
+  ContactRound,
+  FileSearch,
+  FileText,
+  FolderTree,
+  Globe,
+  Images,
+  LayoutDashboard,
+  Link2,
+  MessageCircle,
+  MessageSquare,
+  MessageSquareText,
+  MessageSquareWarning,
+  MessagesSquare,
+  Newspaper,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScrollText,
+  Search,
+  Send,
+  Settings,
+  Shield,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+  Users,
+  UsersRound,
+  Wallet,
+} from 'lucide-vue-next'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { ElMessage, ElMessageBox } from '@/utils/element-plus'
 import type { UploadProps, UploadRequestOptions } from 'element-plus'
@@ -25,56 +60,57 @@ const sidebarRef = ref<HTMLElement>()
 interface MenuItem {
   path?: string
   title: string
-  badge: string
+  icon: Component
   children?: MenuItem[]
 }
 
 const rawMenuItems: MenuItem[] = [
-  { path: '/dashboard', title: '首页', badge: '总' },
-  { path: '/users', title: '用户管理', badge: '用' },
-  { path: '/permissions', title: '权限管理', badge: '权' },
+  { path: '/dashboard', title: '首页', icon: LayoutDashboard },
+  { path: '/users', title: '用户管理', icon: Users },
+  { path: '/permissions', title: '权限管理', icon: ShieldCheck },
   {
     title: '内容管理',
-    badge: '内',
+    icon: Newspaper,
     children: [
-      { path: '/articles', title: '文章管理', badge: '文' },
-      { path: '/categories', title: '分类管理', badge: '分' },
-      { path: '/albums', title: '相册管理', badge: '册' },
-      { path: '/messages', title: '留言管理', badge: '留' },
-      { path: '/moments', title: '说说管理', badge: '说' },
-      { path: '/barrages', title: '弹幕管理', badge: '弹' },
+      { path: '/articles', title: '文章管理', icon: FileText },
+      { path: '/categories', title: '分类管理', icon: FolderTree },
+      { path: '/albums', title: '相册管理', icon: Images },
+      { path: '/messages', title: '留言管理', icon: MessageSquare },
+      { path: '/moments', title: '说说管理', icon: MessageCircle },
+      { path: '/barrages', title: '弹幕管理', icon: Send },
     ],
   },
   {
     title: '即时通讯',
-    badge: '聊',
+    icon: MessagesSquare,
     children: [
-      { path: '/chat/groups', title: '群组管理', badge: '群' },
-      { path: '/chat/messages', title: '消息管理', badge: '消' },
-      { path: '/chat/friendships', title: '好友管理', badge: '友' },
+      { path: '/chat/groups', title: '群组管理', icon: UsersRound },
+      { path: '/chat/messages', title: '消息管理', icon: MessageSquareText },
+      { path: '/chat/friendships', title: '好友管理', icon: ContactRound },
     ],
   },
   {
     title: '审核管理',
-    badge: '审',
+    icon: ClipboardCheck,
     children: [
-      { path: '/audit/comments', title: '评论审核', badge: '评' },
-      { path: '/audit/content', title: '内容审核', badge: '稿' },
+      { path: '/audit/comments', title: '评论审核', icon: MessageSquareWarning },
+      { path: '/audit/content', title: '内容审核', icon: FileSearch },
     ],
   },
-  { path: '/wallet', title: '钱包管理', badge: '资' },
+  { path: '/wallet', title: '钱包管理', icon: Wallet },
   {
     title: '系统设置',
-    badge: '设',
+    icon: Settings,
     children: [
-      { path: '/settings/site', title: '站点设置', badge: '站' },
-      { path: '/settings/security', title: '安全设置', badge: '安' },
-      { path: '/settings/frontend', title: '前端配置', badge: '前' },
-      { path: '/settings/oauth', title: '第三方登录', badge: '登' },
-      { path: '/settings/storage', title: '存储配置', badge: '存' },
-      { path: '/settings/login-logs', title: '登录日志', badge: '志' },
-      { path: '/settings/levels', title: '等级体系', badge: '级' },
-      { path: '/settings/dict', title: '字典管理', badge: '字' },
+      { path: '/settings/site', title: '站点设置', icon: Globe },
+      { path: '/settings/security', title: '安全设置', icon: Shield },
+      { path: '/settings/frontend', title: '前端配置', icon: Palette },
+      { path: '/settings/oauth', title: '第三方登录', icon: Link2 },
+      { path: '/settings/ai', title: 'AI 配置', icon: Sparkles },
+      { path: '/settings/storage', title: '存储配置', icon: CloudUpload },
+      { path: '/settings/login-logs', title: '登录日志', icon: ScrollText },
+      { path: '/settings/levels', title: '等级体系', icon: Trophy },
+      { path: '/settings/dict', title: '字典管理', icon: BookMarked },
     ],
   },
 ]
@@ -639,7 +675,7 @@ onUnmounted(() => {
       <div v-show="!isCollapse" class="menu-tools">
         <label class="search-shell" for="menu-search-input">
           <span class="search-leading">
-            <el-icon><Search /></el-icon>
+            <Search :size="15" :stroke-width="1.8" />
           </span>
           <input
             id="menu-search-input"
@@ -658,7 +694,6 @@ onUnmounted(() => {
             ×
           </button>
         </label>
-        <p class="search-hint">按名称筛选菜单</p>
       </div>
 
       <nav class="nav-menu">
@@ -671,7 +706,9 @@ onUnmounted(() => {
               :class="{ active: activeMenu === item.path }"
               @click="closeFlyoutNow"
             >
-              <span class="nav-badge">{{ item.badge }}</span>
+              <span class="nav-icon">
+                <component :is="item.icon" :size="18" :stroke-width="1.8" />
+              </span>
               <span v-show="!isCollapse" class="nav-label">{{ item.title }}</span>
             </router-link>
           </el-tooltip>
@@ -688,9 +725,17 @@ onUnmounted(() => {
                 :class="{ 'parent-active': isMenuActive(item) }"
                 @click="(event) => handleParentClick(item, event)"
               >
-                <span class="nav-badge">{{ item.badge }}</span>
+                <span class="nav-icon">
+                  <component :is="item.icon" :size="18" :stroke-width="1.8" />
+                </span>
                 <span v-show="!isCollapse" class="nav-label">{{ item.title }}</span>
-                <span v-show="!isCollapse" class="nav-arrow" :class="{ expanded: isMenuExpanded(item.title) }">›</span>
+                <ChevronRight
+                  v-show="!isCollapse"
+                  class="nav-arrow"
+                  :class="{ expanded: isMenuExpanded(item.title) }"
+                  :size="15"
+                  :stroke-width="2"
+                />
               </div>
             </el-tooltip>
 
@@ -703,7 +748,9 @@ onUnmounted(() => {
                   class="nav-item nav-child"
                   :class="{ active: activeMenu === child.path }"
                 >
-                  <span class="nav-badge">{{ child.badge }}</span>
+                  <span class="nav-icon">
+                    <component :is="child.icon" :size="16" :stroke-width="1.8" />
+                  </span>
                   <span class="nav-label">{{ child.title }}</span>
                 </router-link>
               </div>
@@ -733,7 +780,9 @@ onUnmounted(() => {
             :class="{ active: activeMenu === child.path }"
             @click="closeFlyoutNow"
           >
-            <span class="flyout-badge">{{ child.badge }}</span>
+            <span class="flyout-icon">
+              <component :is="child.icon" :size="15" :stroke-width="1.8" />
+            </span>
             <span>{{ child.title }}</span>
           </router-link>
         </div>
@@ -743,8 +792,8 @@ onUnmounted(() => {
     <div class="main-wrapper" :class="{ expanded: isCollapse }">
       <header class="top-header">
         <div class="header-left">
-          <button class="collapse-btn" @click="toggleSidebar">
-            <span>{{ isCollapse ? '☰' : '⟨' }}</span>
+          <button class="collapse-btn" @click="toggleSidebar" :aria-label="isCollapse ? '展开侧边栏' : '收起侧边栏'">
+            <component :is="isCollapse ? PanelLeftOpen : PanelLeftClose" :size="18" :stroke-width="1.8" />
           </button>
           <nav class="breadcrumb" aria-label="面包屑导航">
             <template v-for="(crumb, idx) in breadcrumbs" :key="idx">
@@ -1086,12 +1135,6 @@ onUnmounted(() => {
   transform: scale(1.06);
 }
 
-.search-hint {
-  margin: 6px 4px 0;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
 .nav-menu {
   flex: 1;
   display: flex;
@@ -1111,22 +1154,23 @@ onUnmounted(() => {
 }
 
 .nav-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 10px 14px;
-  border-radius: 10px;
+  gap: 11px;
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 11px;
   text-decoration: none;
   color: var(--text-muted);
   font-weight: 500;
-  font-size: 14px;
+  font-size: 13.5px;
   transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .sidebar.collapsed .nav-item {
   justify-content: center;
-  padding: 10px 8px;
+  padding: 9px 8px;
 }
 
 .nav-item:hover {
@@ -1135,32 +1179,51 @@ onUnmounted(() => {
 }
 
 .nav-item.active {
-  background: var(--brand-50);
+  background: linear-gradient(90deg, var(--brand-50) 0%, transparent 130%);
   color: var(--brand-600);
   box-shadow: inset 0 0 0 1px var(--brand-200);
   font-weight: 600;
 }
 
-.nav-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  background: var(--surface-3);
-  color: var(--text-muted);
+.nav-item.active:not(.nav-child)::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--brand-500);
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.45);
+  transform: translateY(-50%);
+}
+
+.sidebar.collapsed .nav-item.active::before {
+  display: none;
+}
+
+.nav-icon {
+  width: 22px;
+  height: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
   flex-shrink: 0;
+  color: var(--text-muted);
+  opacity: 0.9;
+  transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
-.nav-item.active .nav-badge,
-.nav-item:hover .nav-badge,
-.nav-parent.parent-active .nav-badge,
-.flyout-item.active .flyout-badge {
-  background: var(--brand-100);
+.nav-item:hover .nav-icon {
+  color: var(--brand-500);
+  opacity: 1;
+  transform: translateX(1px);
+}
+
+.nav-item.active .nav-icon,
+.nav-parent.parent-active .nav-icon {
   color: var(--brand-600);
+  opacity: 1;
 }
 
 .nav-label {
@@ -1178,28 +1241,45 @@ onUnmounted(() => {
 
 .nav-arrow {
   margin-left: auto;
-  font-size: 16px;
+  flex-shrink: 0;
   color: var(--text-muted);
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.nav-parent:hover .nav-arrow {
+  color: var(--text-primary);
 }
 
 .nav-arrow.expanded {
+  color: var(--brand-600);
   transform: rotate(90deg);
 }
 
 .nav-children {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding-left: 16px;
+  gap: 2px;
+  margin-top: 2px;
+  padding-left: 20px;
   overflow: hidden;
 }
 
 .nav-child {
-  min-height: 38px;
-  font-size: 13px;
-  border-radius: 10px;
-  padding: 8px 12px !important;
+  min-height: 36px;
+  font-size: 12.5px;
+  border-radius: 9px;
+  padding: 7px 10px !important;
+  gap: 9px;
+}
+
+.nav-child .nav-icon {
+  width: 18px;
+  height: 18px;
+  opacity: 0.7;
+}
+
+.nav-child:hover .nav-icon {
+  opacity: 1;
 }
 
 .nav-child.active {
@@ -1208,10 +1288,8 @@ onUnmounted(() => {
   box-shadow: none !important;
 }
 
-.nav-child .nav-badge {
-  width: 22px;
-  height: 22px;
-  font-size: 11px;
+.nav-child.active .nav-icon {
+  opacity: 1;
 }
 
 .empty-menu {
@@ -1243,7 +1321,7 @@ onUnmounted(() => {
 .flyout-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   text-decoration: none;
   color: var(--text-regular);
   font-size: 13px;
@@ -1262,17 +1340,23 @@ onUnmounted(() => {
   font-weight: 600;
 }
 
-.flyout-badge {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  background: var(--surface-3);
-  color: var(--text-muted);
+.flyout-icon {
+  width: 20px;
+  height: 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: color 0.18s ease;
+}
+
+.flyout-item:hover .flyout-icon {
+  color: var(--brand-500);
+}
+
+.flyout-item.active .flyout-icon {
+  color: var(--brand-600);
 }
 
 .main-wrapper {
@@ -1308,11 +1392,14 @@ onUnmounted(() => {
 .collapse-btn {
   width: 36px;
   height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: none;
   border-radius: 8px;
   background: transparent;
   cursor: pointer;
-  font-size: 18px;
   color: var(--text-muted);
   transition: all 0.2s ease;
 }

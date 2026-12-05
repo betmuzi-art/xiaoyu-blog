@@ -10,6 +10,7 @@ import PopupAdModal from '@/components/common/PopupAdModal.vue'
 import ChatMessageToast from '@/components/notification/ChatMessageToast.vue'
 import NetworkStatusBar from '@/components/common/NetworkStatusBar.vue'
 import GlobalVisualEffect from '@/components/common/GlobalVisualEffect.vue'
+import AuthOverlay from '@/components/auth/AuthOverlay.vue'
 import Layout from '@/components/layout/Layout.vue'
 import { useSiteConfigStore } from '@/stores/siteConfig'
 
@@ -106,6 +107,7 @@ watch(() => userStore.isLoggedIn, (isLoggedIn) => {
           <router-view />
         </Layout>
         <router-view v-else />
+        <AuthOverlay />
         <PopupAdModal :active="needsLayout" />
         <ToastContainer />
         <!-- 聊天消息通知 Toast -->

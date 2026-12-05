@@ -10,6 +10,7 @@ import { createComment } from '@/api/social/comment';
 import { sendFriendRequest } from '@/api/social/friend';
 import { extractApiData } from '@/utils/api-helper';
 import { useUserStore } from '@/stores/user';
+import { useAuthOverlayStore } from '@/stores/authOverlay';
 import { usePermission } from '@/composables/usePermission';
 import { useToast } from '@/composables/useToast';
 import type { MessageVO, CommentVO } from '@/types';
@@ -19,6 +20,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue';
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
+const authOverlayStore = useAuthOverlayStore();
 const { hasPermission } = usePermission();
 const toast = useToast();
 
@@ -91,7 +93,7 @@ const loadMessage = async () => {
 const handleLike = async () => {
   if (!userStore.isLoggedIn) {
     toast.warning('请先登录');
-    router.push('/login');
+    authOverlayStore.open();
     return;
   }
   
@@ -165,7 +167,7 @@ const handleEdit = async () => {
 const handleSubmitComment = async () => {
   if (!userStore.isLoggedIn) {
     toast.warning('请先登录');
-    router.push('/login');
+    authOverlayStore.open();
     return;
   }
   
@@ -376,7 +378,7 @@ onMounted(loadMessage);
           
           <div v-else class="mb-6 p-4 bg-gray-50 dark:bg-slate-700/60 dark:backdrop-blur-sm rounded-xl text-center">
             <p class="text-sm text-gray-500 dark:text-slate-400">登录后即可发表评论</p>
-            <el-button type="primary" @click="router.push('/login')" class="mt-2">
+            <el-button type="primary" @click="authOverlayStore.open()" class="mt-2">
               立即登录
             </el-button>
           </div>

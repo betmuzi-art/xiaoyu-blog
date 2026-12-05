@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch, type CSSProperties } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import * as echarts from 'echarts/core'
 import { LineChart, PieChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
@@ -34,7 +34,6 @@ interface Props {
 
 interface TrendSeriesToken {
   line: string
-  area: string
 }
 
 interface ChartTokens {
@@ -60,46 +59,12 @@ let trendChart: echarts.ECharts | null = null
 let categoryChart: echarts.ECharts | null = null
 
 const fallbackTrendSeries: [TrendSeriesToken, TrendSeriesToken, TrendSeriesToken] = [
-  { line: '#0f766e', area: 'rgba(15, 118, 110, 0.22)' },
-  { line: '#ea580c', area: 'rgba(234, 88, 12, 0.18)' },
-  { line: '#2563eb', area: 'rgba(37, 99, 235, 0.16)' },
+  { line: '#0f766e' },
+  { line: '#ea580c' },
+  { line: '#2563eb' },
 ]
 
 const fallbackPieColors = ['#0f766e', '#0ea5e9', '#f59e0b', '#16a34a', '#f97316', '#1d4ed8', '#14b8a6', '#dc2626'] as const
-
-function parseRgb(color: string): [number, number, number] | null {
-  const value = color.trim()
-  const hexMatch = value.match(/^#?([0-9a-fA-F]{6})$/)
-  if (hexMatch) {
-    const hex = hexMatch[1] ?? '000000'
-    return [
-      Number.parseInt(hex.slice(0, 2), 16),
-      Number.parseInt(hex.slice(2, 4), 16),
-      Number.parseInt(hex.slice(4, 6), 16),
-    ]
-  }
-
-  const rgbMatch = value.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*[\d.]+)?\s*\)$/)
-  if (rgbMatch) {
-    return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])]
-  }
-
-  return null
-}
-
-function withAlpha(color: string, alpha: number): string {
-  const rgb = parseRgb(color)
-  if (!rgb) return color
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`
-}
-
-function fadeColor(color: string): string {
-  return withAlpha(color, 0)
-}
-
-function buildAccentGradient(colors: readonly string[]): string {
-  return `linear-gradient(90deg, ${colors.join(', ')})`
-}
 
 const chartTokens = computed<ChartTokens>(() => {
   void themeStore.resolvedTheme
@@ -134,15 +99,12 @@ const chartTokens = computed<ChartTokens>(() => {
     trendSeries: [
       {
         line: styles.getPropertyValue('--chart-series-user').trim() || fallbackTrendSeries[0].line,
-        area: styles.getPropertyValue('--chart-series-user-soft').trim() || fallbackTrendSeries[0].area,
       },
       {
         line: styles.getPropertyValue('--chart-series-article').trim() || fallbackTrendSeries[1].line,
-        area: styles.getPropertyValue('--chart-series-article-soft').trim() || fallbackTrendSeries[1].area,
       },
       {
         line: styles.getPropertyValue('--chart-series-message').trim() || fallbackTrendSeries[2].line,
-        area: styles.getPropertyValue('--chart-series-message-soft').trim() || fallbackTrendSeries[2].area,
       },
     ] as [TrendSeriesToken, TrendSeriesToken, TrendSeriesToken],
     pieColors: Array.from({ length: 8 }, (_, index) => (
@@ -191,31 +153,13 @@ const trendSummary = computed(() => {
   }
 })
 
-const trendCardStyle = computed<CSSProperties>(() => {
+const trendMetricStyles = computed(() => {
   const [userSeries, articleSeries, messageSeries] = chartTokens.value.trendSeries
-  return {
-    '--chart-card-accent': buildAccentGradient([userSeries.line, articleSeries.line, messageSeries.line]),
-    '--chart-kicker-color': userSeries.line,
-  } as CSSProperties
-})
-
-const categoryCardStyle = computed<CSSProperties>(() => {
-  const colors = chartTokens.value.pieColors.slice(0, 4)
-  return {
-    '--chart-card-accent': buildAccentGradient(colors.length ? colors : ['var(--brand-500)', 'var(--brand-600)']),
-    '--chart-kicker-color': colors[0] || 'var(--brand-500)',
-  } as CSSProperties
-})
-
-const trendMetricStyles = computed<[CSSProperties, CSSProperties, CSSProperties]>(() => {
-  const [userSeries, articleSeries, messageSeries] = chartTokens.value.trendSeries
-  const createStyle = (series: TrendSeriesToken): CSSProperties => ({
-    background: series.area,
-    color: series.line,
-    boxShadow: `inset 0 0 0 1px ${withAlpha(series.line, 0.18)}`,
-  })
-
-  return [createStyle(userSeries), createStyle(articleSeries), createStyle(messageSeries)]
+  return [
+    { color: userSeries.line },
+    { color: articleSeries.line },
+    { color: messageSeries.line },
+  ]
 })
 
 const categorySummary = computed(() => {
@@ -265,14 +209,9 @@ function initTrendChart() {
       textStyle: { color: tokens.tooltipText, fontSize: 12 },
     },
     legend: {
-      top: 4,
-      right: 4,
-      itemWidth: 10,
-      itemHeight: 10,
-      textStyle: { color: tokens.axis, fontSize: 12 },
-      data: ['新增用户', '新增文章', '新增留言'],
+      show: false,
     },
-    grid: { top: 52, right: 12, bottom: 30, left: 42 },
+    grid: { top: 24, right: 12, bottom: 30, left: 42 },
     xAxis: {
       type: 'category',
       data: hasData ? dates : [],
@@ -291,49 +230,34 @@ function initTrendChart() {
         {
           name: '新增用户',
           type: 'line',
-          smooth: true,
+          smooth: false,
+          showSymbol: false,
           symbol: 'circle',
-          symbolSize: 6,
-          lineStyle: { width: 2.5, color: userSeries.line },
+          symbolSize: 5,
+          lineStyle: { width: 2, color: userSeries.line },
           itemStyle: { color: userSeries.line },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: userSeries.area },
-              { offset: 1, color: fadeColor(userSeries.area) },
-            ]),
-          },
           data: users,
         },
         {
           name: '新增文章',
           type: 'line',
-          smooth: true,
+          smooth: false,
+          showSymbol: false,
           symbol: 'circle',
-          symbolSize: 6,
-          lineStyle: { width: 2.5, color: articleSeries.line },
+          symbolSize: 5,
+          lineStyle: { width: 2, color: articleSeries.line },
           itemStyle: { color: articleSeries.line },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: articleSeries.area },
-              { offset: 1, color: fadeColor(articleSeries.area) },
-            ]),
-          },
           data: articles,
         },
         {
           name: '新增留言',
           type: 'line',
-          smooth: true,
+          smooth: false,
+          showSymbol: false,
           symbol: 'circle',
-          symbolSize: 6,
-          lineStyle: { width: 2.5, color: messageSeries.line },
+          symbolSize: 5,
+          lineStyle: { width: 2, color: messageSeries.line },
           itemStyle: { color: messageSeries.line },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: messageSeries.area },
-              { offset: 1, color: fadeColor(messageSeries.area) },
-            ]),
-          },
           data: messages,
         },
       ]
@@ -409,8 +333,8 @@ function initCategoryChart() {
         },
         itemStyle: {
           borderColor: tokens.pieBorder,
-          borderWidth: 3,
-          borderRadius: 8,
+          borderWidth: 2,
+          borderRadius: 2,
         },
         data: hasData
           ? pieData
@@ -457,12 +381,9 @@ onUnmounted(() => {
 
 <template>
   <div class="charts-grid">
-    <article class="chart-card trend-card" :style="trendCardStyle">
+    <article class="chart-card trend-card">
       <div class="chart-head">
-        <div>
-          <p class="chart-kicker">趋势概览</p>
-          <h3>近 7 天数据变化</h3>
-        </div>
+        <h3>近 7 天数据变化</h3>
         <div class="head-metrics">
           <span class="metric-pill" :style="trendMetricStyles[0]">用户 +{{ trendSummary.users }}</span>
           <span class="metric-pill" :style="trendMetricStyles[1]">文章 +{{ trendSummary.articles }}</span>
@@ -473,12 +394,9 @@ onUnmounted(() => {
       <div ref="trendChartRef" class="chart-container"></div>
     </article>
 
-    <article class="chart-card category-card" :style="categoryCardStyle">
+    <article class="chart-card category-card">
       <div class="chart-head">
-        <div>
-          <p class="chart-kicker">内容分布</p>
-          <h3>分类占比</h3>
-        </div>
+        <h3>分类占比</h3>
       </div>
       <p class="chart-note">占比最高分类：{{ categorySummary.topName }}（{{ categorySummary.topShare }}%）</p>
       <div ref="categoryChartRef" class="chart-container"></div>
@@ -493,116 +411,72 @@ onUnmounted(() => {
 .charts-grid {
   display: grid;
   grid-template-columns: 1.55fr 1fr;
-  gap: 18px;
+  gap: 16px;
 }
 
 .chart-card {
-  --chart-card-accent: linear-gradient(90deg, var(--brand-500), var(--brand-600));
-  --chart-kicker-color: var(--brand-600);
-  position: relative;
-  overflow: hidden;
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: 8px;
   background: var(--surface-1);
-  padding: 20px 22px;
-}
-
-.chart-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--chart-card-accent);
+  padding: 16px 20px 12px;
 }
 
 .chart-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-}
-
-.chart-kicker {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--chart-kicker-color);
-  letter-spacing: 0.06em;
-  font-weight: 700;
-}
-
-.chart-kicker::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: currentColor;
+  gap: 12px;
 }
 
 .chart-head h3 {
-  margin: 6px 0 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 19px;
+  margin: 0;
+  font-size: 14px;
   color: var(--text-primary);
-  font-weight: 700;
-}
-
-.chart-head h3::before {
-  content: '';
-  width: 18px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--chart-card-accent);
+  font-weight: 600;
 }
 
 .head-metrics {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 14px;
 }
 
 .metric-pill {
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
+  gap: 6px;
   font-size: 12px;
-  font-weight: 700;
-  transition: transform 0.2s, box-shadow 0.2s;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
-.metric-pill:hover {
-  transform: translateY(-1px);
+.metric-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
 }
 
 .chart-note {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .chart-container {
   width: 100%;
-  height: 310px;
-  margin-top: 8px;
+  height: 300px;
+  margin-top: 4px;
 }
 
 .category-footnote {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--surface-2);
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
   color: var(--text-muted);
-  font-size: 12px;
-  box-shadow: inset 0 0 0 1px var(--border-color);
+  font-size: 11.5px;
 }
 
 @media (max-width: 1280px) {
@@ -613,7 +487,7 @@ onUnmounted(() => {
 
 @media (max-width: 768px) {
   .chart-card {
-    padding: 18px;
+    padding: 14px 16px 10px;
   }
 
   .chart-head {
@@ -622,10 +496,6 @@ onUnmounted(() => {
 
   .head-metrics {
     justify-content: flex-start;
-  }
-
-  .chart-head h3 {
-    font-size: 18px;
   }
 }
 </style>

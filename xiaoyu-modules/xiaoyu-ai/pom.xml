@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.xiao.messageboard</groupId>
+        <artifactId>xiaoyu-blog</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>xiaoyu-ai</artifactId>
+    <packaging>jar</packaging>
+    <name>XiaoYu AI</name>
+    <description>AI 能力模块 - 模型客户端、内容生成、写作助手、RAG 问答、内容预审、聊天伴侣</description>
+
+    <dependencies>
+        <!-- 依赖 framework 模块（提供 SysConfigService / RedisUtil / Jackson） -->
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-framework</artifactId>
+        </dependency>
+
+        <!-- 内容模块：RAG 检索需要读取文章数据（单向依赖，content 不反向依赖 ai） -->
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-content</artifactId>
+        </dependency>
+
+        <!-- Spring Web（HTTP 客户端与 Controller） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+    </dependencies>
+</project>

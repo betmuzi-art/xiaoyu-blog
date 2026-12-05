@@ -47,6 +47,12 @@
             <artifactId>xiaoyu-system</artifactId>
         </dependency>
 
+        <!-- AI 模块：管理端 AI 配置与状态接口 -->
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-ai</artifactId>
+        </dependency>
+
         <!-- Spring Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

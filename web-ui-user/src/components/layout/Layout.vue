@@ -9,12 +9,14 @@ import { useUserStore } from '@/stores/user';
 import { useChatStore } from '@/stores/chat';
 import { useThemeStore } from '@/stores/theme';
 import { useSiteConfigStore } from '@/stores/siteConfig';
+import { useAuthOverlayStore } from '@/stores/authOverlay';
 import { useContextMenu } from '@/composables/useContextMenu';
 import NotificationBell from '../notification/NotificationBell.vue';
 import NotificationSettings from '../notification/NotificationSettings.vue';
 import ThemeToggle from '@/components/common/ThemeToggle.vue';
 import ContextMenu from '@/components/common/ContextMenu.vue';
 import WalletModal from '../modals/WalletModal.vue';
+import AiAskPanel from '@/components/ai/AiAskPanel.vue';
 import type { ContextMenuItem } from '@/components/common/ContextMenu.vue';
 import { getAvatarUrl } from '@/utils/file-helper';
 import { applyThemeColorVariables } from '@/utils/theme-helper';
@@ -25,6 +27,7 @@ const userStore = useUserStore();
 const chatStore = useChatStore();
 const themeStore = useThemeStore();
 const siteConfigStore = useSiteConfigStore();
+const authOverlayStore = useAuthOverlayStore();
 const contextMenu = useContextMenu();
 
 // 动态应用主题色 CSS 变量
@@ -204,6 +207,9 @@ const handleContextMenu = (event: MouseEvent) => {
     
     <!-- 钱包模态框 -->
     <WalletModal v-model:visible="walletModalVisible" />
+
+    <!-- 站内 AI 问答悬浮入口（仅登录用户可见） -->
+    <AiAskPanel v-if="userStore.isLoggedIn" />
     
     <!-- 顶部导航栏 - 治愈系 -->
     <header :class="[
@@ -319,7 +325,7 @@ const handleContextMenu = (event: MouseEvent) => {
                 <LogOut class="w-4 h-4" />
               </button>
             </div>
-            <button v-else @click="router.push('/login')" class="site-login-btn flex items-center gap-2 theme-brand-surface dark:backdrop-blur-sm px-4 py-2 rounded-2xl font-bold transition-colors">
+            <button v-else @click="authOverlayStore.open()" class="site-login-btn flex items-center gap-2 theme-brand-surface dark:backdrop-blur-sm px-4 py-2 rounded-2xl font-bold transition-colors">
               <LogIn class="w-4 h-4" /> 登录
             </button>
           </div>
@@ -469,7 +475,7 @@ const handleContextMenu = (event: MouseEvent) => {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px 8px 8px;
+  padding: 6px 12px 6px 6px;
   border-radius: 16px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.72) 100%);
   border: 1px solid rgba(255, 255, 255, 0.7);
@@ -487,8 +493,8 @@ const handleContextMenu = (event: MouseEvent) => {
 }
 
 .site-user-card__avatar {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 9999px;
   object-fit: cover;
   box-shadow: 0 8px 18px -12px rgba(15, 23, 42, 0.45);
@@ -515,7 +521,7 @@ const handleContextMenu = (event: MouseEvent) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: rgb(15 23 42);
 }
@@ -636,15 +642,29 @@ const handleContextMenu = (event: MouseEvent) => {
   color: #fff;
 }
 
-.site-shell-header--hero .site-profile-entry,
-.site-shell-header--blog-overlay .site-profile-entry {
+.site-shell-header--hero .site-user-card,
+.site-shell-header--blog-overlay .site-user-card {
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 24px -18px rgba(2, 6, 23, 0.5);
 }
 
-.site-shell-header--hero .site-profile-entry:hover,
-.site-shell-header--blog-overlay .site-profile-entry:hover {
+.site-shell-header--hero .site-user-card:hover,
+.site-shell-header--blog-overlay .site-user-card:hover {
   background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.site-shell-header--hero .site-user-card__avatar,
+.site-shell-header--blog-overlay .site-user-card__avatar {
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 18px -12px rgba(2, 6, 23, 0.55);
+}
+
+.site-shell-header--hero .site-user-card__name,
+.site-shell-header--blog-overlay .site-user-card__name {
+  color: #fff;
+  text-shadow: 0 4px 16px rgba(15, 23, 42, 0.24);
 }
 
 .site-shell-header--hero .site-login-btn,

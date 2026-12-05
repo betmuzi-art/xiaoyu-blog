@@ -1,10 +1,11 @@
-﻿<script setup lang="ts">
-import { ref, nextTick } from 'vue';
+<script setup lang="ts">
+import { ref, nextTick, onMounted } from 'vue';
 import { Menu, MessageSquare } from 'lucide-vue-next';
 import ChatSidebar from '@/views/chat/components/ChatSidebar.vue';
 import ChatHeader from '@/views/chat/components/ChatHeader.vue';
 import ChatMessages from '@/views/chat/components/ChatMessages.vue';
 import ChatInput from '@/views/chat/components/ChatInput.vue';
+import AiCompanionChat from '@/views/chat/components/AiCompanionChat.vue';
 import FriendRequestModal from '@/components/modals/FriendRequestModal.vue';
 import CreateGroupModal from '@/components/modals/CreateGroupModal.vue';
 import GroupDetailModal from '@/components/modals/GroupDetailModal.vue';
@@ -15,9 +16,12 @@ import { useUserStore } from '@/stores/user';
 import { usePermission } from '@/composables/usePermission';
 import { sendFriendRequest } from '@/api/social/friend';
 import { recallMessage as recallMessageApi } from '@/api/chat/chat';
+import { getCompanionProfile } from '@/api/ai';
+import type { AiCompanionProfile } from '@/api/ai';
 import { useToast } from '@/composables/useToast';
-import { resolveErrorMessage } from '@/utils/api-helper';
+import { extractApiData, resolveErrorMessage } from '@/utils/api-helper';
 import type { Group } from '@/api/chat/group';
+import type { Friend } from '@/api/chat/chat';
 import type { UserInfo } from '@/types';
 
 const userStore = useUserStore();
@@ -51,6 +55,46 @@ const selectedGroupId = ref<number | null>(null);
 const selectedUserId = ref<number | null>(null);
 const friendRequestTarget = ref<UserInfo | null>(null);
 const chatMessagesRef = ref<InstanceType<typeof ChatMessages> | null>(null);
+
+// ==================== AI 聊天伴侣 ====================
+
+const aiProfile = ref<AiCompanionProfile | null>(null);
+// 是否进入 AI 会话视图
+const aiActive = ref(false);
+
+/** 加载 AI 助手资料，enabled=false 时不展示入口 */
+const loadAiProfile = async () => {
+  try {
+    const res = await getCompanionProfile();
+    aiProfile.value = extractApiData(res);
+  } catch (error) {
+    console.warn('[Chat] 加载 AI 助手资料失败:', error);
+    aiProfile.value = null;
+  }
+};
+
+/** 切换到 AI 会话 */
+const selectAiChat = () => {
+  aiActive.value = true;
+  selectedChat.value = null;
+  showSidebar.value = false;
+};
+
+/** 从 AI 会话返回未选中状态 */
+const backFromAi = () => {
+  aiActive.value = false;
+  showSidebar.value = false;
+};
+
+/** 选择好友/群聊时退出 AI 会话 */
+const handleSelectChat = (chat: Friend | Group) => {
+  aiActive.value = false;
+  selectChat(chat);
+};
+
+onMounted(() => {
+  loadAiProfile();
+});
 
 const closeSidebar = () => {
   showSidebar.value = false;
@@ -209,7 +253,10 @@ const handleRefreshGroups = async () => {
             :pending-request-count="pendingRequestCount"
             :loading="chatStore.loading"
             :show-sidebar="showSidebar"
-            @select-chat="selectChat"
+            :ai-profile="aiProfile"
+            :ai-active="aiActive"
+            @select-chat="handleSelectChat"
+            @select-ai="selectAiChat"
             @show-friend-requests="showFriendRequests = true"
             @show-create-group="showCreateGroup = true"
             @show-group-detail="handleShowGroupDetail"
@@ -218,8 +265,13 @@ const handleRefreshGroups = async () => {
 
           <!-- 右侧主区域 -->
           <div class="flex-1 flex items-center justify-center bg-gradient-to-br from-gray-50/50 to-white/50 dark:from-slate-900/20 dark:to-slate-800/20">
+            <!-- AI 助手会话 -->
+            <div v-if="aiActive && aiProfile" class="w-full h-full">
+              <AiCompanionChat :profile="aiProfile" @back="backFromAi" />
+            </div>
+
             <!-- 未选中状态 -->
-            <div v-if="!selectedChat" class="text-center px-4">
+            <div v-else-if="!selectedChat" class="text-center px-4">
               <button
                 @click="showSidebar = true"
                 class="md:hidden fixed top-20 left-4 z-30 p-3 bg-white dark:bg-slate-800 rounded-xl shadow-lg text-gray-600 dark:text-slate-400 theme-brand-icon-hover transition-all"

@@ -1,6 +1,18 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import type { Component } from 'vue'
+import {
+  ArrowUpRight,
+  ChevronRight,
+  ClipboardCheck,
+  FolderTree,
+  MessageSquare,
+  Users,
+} from 'lucide-vue-next'
 import { get } from '@/utils/request'
+import { getSysConfig } from '@/api/settings'
+import { getActiveStorageConfig } from '@/api/storage'
+import type { StorageConfigVO } from '@/types'
 import AsyncComponentLoading from '@/components/AsyncComponentLoading.vue'
 import AsyncComponentError from '@/components/AsyncComponentError.vue'
 
@@ -28,9 +40,8 @@ interface SystemInfo {
 
 interface QuickAction {
   title: string
-  description: string
   to: string
-  tag: string
+  icon: Component
 }
 
 const DashboardCharts = defineAsyncComponent({
@@ -42,34 +53,13 @@ const DashboardCharts = defineAsyncComponent({
 })
 
 const quickActions: QuickAction[] = [
-  {
-    title: '用户管理',
-    description: '查看账号状态、权限和异常账号。',
-    to: '/users',
-    tag: '账号',
-  },
-  {
-    title: '内容审核',
-    description: '处理新增文章和待审核内容。',
-    to: '/articles',
-    tag: '审核',
-  },
-  {
-    title: '留言巡检',
-    description: '集中处理留言、评论和用户反馈。',
-    to: '/messages',
-    tag: '互动',
-  },
-  {
-    title: '分类治理',
-    description: '整理分类结构，保持内容归档清晰。',
-    to: '/categories',
-    tag: '结构',
-  },
+  { title: '用户管理', to: '/users', icon: Users },
+  { title: '内容审核', to: '/articles', icon: ClipboardCheck },
+  { title: '留言巡检', to: '/messages', icon: MessageSquare },
+  { title: '分类治理', to: '/categories', icon: FolderTree },
 ]
 
 const loading = ref(true)
-const lastUpdatedAt = ref('--:--')
 
 const overview = ref({
   userCount: 0,
@@ -112,124 +102,41 @@ const trendTotals = computed(() => {
   }
 })
 
-const peakInfo = computed(() => {
-  const trend = trendData.value
-  if (!trend || !trend.dates?.length) {
-    return { date: '--', count: 0 }
-  }
+const sevenDayTotal = computed(
+  () => trendTotals.value.users + trendTotals.value.articles + trendTotals.value.messages,
+)
 
-  let bestDate = '--'
-  let bestCount = -1
-
-  trend.dates.forEach((date, idx) => {
-    const count = toNumber(trend.users[idx]) + toNumber(trend.articles[idx]) + toNumber(trend.messages[idx])
-    if (count > bestCount) {
-      bestDate = date
-      bestCount = count
-    }
-  })
-
-  return {
-    date: bestDate,
-    count: Math.max(bestCount, 0),
-  }
-})
-
-const topCategory = computed(() => {
-  const distribution = categoryData.value || []
-  const total = distribution.reduce((sum, item) => sum + toNumber(item.value), 0)
-  const sorted = [...distribution].sort((a, b) => toNumber(b.value) - toNumber(a.value))
-  const top = sorted[0]
-
-  if (!top || total <= 0) {
-    return {
-      name: '暂无分类数据',
-      share: 0,
-    }
-  }
-
-  return {
-    name: top.name,
-    share: Math.round((toNumber(top.value) / total) * 100),
-  }
-})
+const dailyNewAverage = computed(() => (sevenDayTotal.value / 7).toFixed(1))
 
 const interactionRatio = computed(() => {
   if (overview.value.articleCount <= 0) return '--'
   return (overview.value.messageCount / overview.value.articleCount).toFixed(1)
 })
 
-const vitalityScore = computed(() => {
-  const activityBase = trendTotals.value.users * 2 + trendTotals.value.articles * 3 + trendTotals.value.messages
-  const activityScore = clamp(Math.round(activityBase), 8, 55)
-
-  const resourceValues = [systemInfo.value.cpuUsage, systemInfo.value.memoryUsage, systemInfo.value.diskUsage]
-    .filter((value) => value >= 0)
-
-  const infraScore = resourceValues.length
-    ? clamp(Math.round(100 - (sumNumbers(resourceValues) / resourceValues.length)), 20, 95)
-    : 60
-
-  return clamp(Math.round(activityScore * 0.55 + infraScore * 0.45), 18, 99)
-})
-
-const vitalityState = computed(() => {
-  if (vitalityScore.value >= 82) return '运行良好'
-  if (vitalityScore.value >= 65) return '状态稳定'
-  if (vitalityScore.value >= 45) return '需要关注'
-  return '风险偏高'
-})
-
-const metricCards = computed(() => [
+const metricItems = computed(() => [
   {
-    title: '用户总数',
+    label: '用户总数',
     value: overview.value.userCount.toLocaleString('zh-CN'),
     unit: '人',
-    accent: 'teal',
-    note: `7天新增 ${trendTotals.value.users} 人`,
-    context: '当前规模',
+    note: `近 7 天新增 ${trendTotals.value.users} 人`,
   },
   {
-    title: '文章总数',
+    label: '文章总数',
     value: overview.value.articleCount.toLocaleString('zh-CN'),
     unit: '篇',
-    accent: 'amber',
-    note: `7天新增 ${trendTotals.value.articles} 篇`,
-    context: '内容规模',
+    note: `近 7 天新增 ${trendTotals.value.articles} 篇`,
   },
   {
-    title: '留言总数',
+    label: '留言总数',
     value: overview.value.messageCount.toLocaleString('zh-CN'),
     unit: '条',
-    accent: 'blue',
-    note: `每篇互动 ${interactionRatio.value === '--' ? '--' : interactionRatio.value + ' 条'}`,
-    context: '互动情况',
+    note: `平均每篇 ${interactionRatio.value} 条`,
   },
   {
-    title: '运行评分',
-    value: String(vitalityScore.value),
-    unit: '分',
-    accent: 'slate',
-    note: `${vitalityState.value} · 峰值 ${peakInfo.value.date}`,
-    context: '系统状态',
-  },
-])
-
-const insightItems = computed(() => [
-  {
-    label: '近7天活跃峰值',
-    value: `${peakInfo.value.date} · ${peakInfo.value.count}`,
-    description: '单日新增总量（用户、文章、留言）',
-  },
-  {
-    label: '头部分类占比',
-    value: `${topCategory.value.name} · ${topCategory.value.share}%`,
-    description: '用于观察内容是否过度集中',
-  },
-  {
-    label: '互动效率',
-    value: interactionRatio.value === '--' ? '--' : `${interactionRatio.value} : 1`,
-    description: '留言数 / 文章数，用于衡量互动情况',
+    label: '近 7 天新增',
+    value: sevenDayTotal.value.toLocaleString('zh-CN'),
+    unit: '条',
+    note: `日均 ${dailyNewAverage.value} 条`,
   },
 ])
 
@@ -242,9 +149,9 @@ function usageTone(value: number): 'safe' | 'warn' | 'risk' | 'unknown' {
 
 function usageText(value: number): string {
   if (value < 0) return '数据采集中'
-  if (value < 55) return '健康'
-  if (value < 75) return '可控'
-  return '偏高'
+  if (value < 55) return '正常'
+  if (value < 75) return '偏高'
+  return '过高'
 }
 
 const resourceItems = computed(() => [
@@ -277,6 +184,117 @@ const resourceItems = computed(() => [
   percent: clamp(item.value < 0 ? 0 : item.value, 0, 100),
 })))
 
+interface SettingsPreviewState {
+  site: Record<string, string> | null
+  security: Record<string, string> | null
+  frontend: Record<string, string> | null
+  oauth: Record<string, string> | null
+  storage: StorageConfigVO | null | undefined
+}
+
+const storageLabels: Record<string, string> = {
+  local: '本地存储',
+  'aliyun-oss': '阿里云 OSS',
+  'tencent-cos': '腾讯云 COS',
+  qiniu: '七牛云',
+  minio: 'MinIO',
+}
+
+const settingsPreview = ref<SettingsPreviewState>({
+  site: null,
+  security: null,
+  frontend: null,
+  oauth: null,
+  storage: undefined,
+})
+
+const settingsRows = computed(() => {
+  const { site, security, frontend, oauth, storage } = settingsPreview.value
+
+  const auditItems = frontend
+    ? [
+      { label: '文章审核', on: frontend.articleAudit === 'true' },
+      { label: '留言审核', on: frontend.messageAudit === 'true' },
+      { label: '评论审核', on: frontend.commentAudit === 'true' },
+    ]
+    : []
+  const auditOnCount = auditItems.filter((item) => item.on).length
+
+  const providers = oauth
+    ? [
+      oauth.qqEnabled === 'true' ? 'QQ' : '',
+      oauth.wechatEnabled === 'true' ? '微信' : '',
+      oauth.wechatMpEnabled === 'true' ? '公众号' : '',
+      oauth.emailEnabled !== 'false' ? '邮箱' : '',
+    ].filter(Boolean)
+    : []
+
+  const storageLabel = storage === undefined
+    ? '—'
+    : storage === null
+      ? '未配置'
+      : storageLabels[storage.storageType] || storage.storageType
+
+  return [
+    {
+      label: '站点信息',
+      value: site ? site.siteName || '未设置' : '—',
+      title: site
+        ? [site.siteDescription, site.icp ? `备案号 ${site.icp}` : ''].filter(Boolean).join(' · ') || '前往站点设置'
+        : '前往站点设置',
+      to: '/settings/site',
+    },
+    {
+      label: '注册与验证',
+      value: security
+        ? `注册${security.registerEnabled !== 'false' ? '开启' : '关闭'} · 验证码${security.captchaEnabled !== 'false' ? '开启' : '关闭'}`
+        : '—',
+      title: security
+        ? `密码至少 ${security.passwordMinLength || '6'} 位 · 连续失败 ${security.maxLoginAttempts || '5'} 次锁定 ${security.lockTime || '30'} 分钟`
+        : '前往安全设置',
+      to: '/settings/security',
+    },
+    {
+      label: '内容审核',
+      value: frontend ? (auditOnCount > 0 ? `${auditOnCount}/3 项开启` : '全部关闭') : '—',
+      title: auditItems.length
+        ? auditItems.map((item) => `${item.label}${item.on ? '开启' : '关闭'}`).join(' · ')
+        : '前往前端配置',
+      to: '/settings/frontend',
+    },
+    {
+      label: '第三方登录',
+      value: oauth ? (providers.length ? providers.join('、') : '未启用') : '—',
+      title: providers.length ? providers.join('、') : '未启用第三方登录',
+      to: '/settings/oauth',
+    },
+    {
+      label: '文件存储',
+      value: storageLabel,
+      title: storage?.remark || '前往存储配置',
+      to: '/settings/storage',
+    },
+  ]
+})
+
+async function loadSettingsPreview() {
+  const [site, security, frontend, oauth, storage] = await Promise.allSettled([
+    getSysConfig('site'),
+    getSysConfig('security'),
+    getSysConfig('frontend'),
+    getSysConfig('oauth'),
+    getActiveStorageConfig(),
+  ])
+
+  settingsPreview.value = {
+    site: site.status === 'fulfilled' ? site.value.data || {} : null,
+    security: security.status === 'fulfilled' ? security.value.data || {} : null,
+    frontend: frontend.status === 'fulfilled' ? frontend.value.data || {} : null,
+    oauth: oauth.status === 'fulfilled' ? oauth.value.data || {} : null,
+    storage: storage.status === 'fulfilled' ? storage.value.data ?? null : undefined,
+  }
+}
+
 async function loadDashboard() {
   loading.value = true
   try {
@@ -307,13 +325,6 @@ async function loadDashboard() {
         ...data.systemInfo,
       }
     }
-
-    lastUpdatedAt.value = new Date().toLocaleTimeString('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    })
   } catch {
     trendData.value = null
     categoryData.value = null
@@ -324,112 +335,18 @@ async function loadDashboard() {
 
 onMounted(() => {
   loadDashboard()
+  loadSettingsPreview()
 })
 </script>
 
 <template>
   <div class="dashboard">
-    <section class="hero-panel">
-      <div class="hero-main">
-        <p class="hero-kicker">后台总览</p>
-        <h2>站点运行概况</h2>
-        <p class="hero-description">
-          集中查看用户、内容、互动和系统负载，方便快速处理当日重点事项。
-        </p>
-        <p class="hero-time">最后同步：{{ lastUpdatedAt }}</p>
+    <section class="kpi-strip" v-loading="loading">
+      <div v-for="metric in metricItems" :key="metric.label" class="kpi-item">
+        <p class="kpi-label">{{ metric.label }}</p>
+        <p class="kpi-value">{{ metric.value }}<span>{{ metric.unit }}</span></p>
+        <p class="kpi-note">{{ metric.note }}</p>
       </div>
-      <div class="hero-score" :class="{ hot: vitalityScore >= 80 }">
-        <div class="hero-score-label">当前运行评分</div>
-        <div class="hero-score-value">{{ vitalityScore }}<span>分</span></div>
-        <div class="hero-score-state">{{ vitalityState }}</div>
-      </div>
-    </section>
-
-    <section class="metrics-grid">
-      <article
-        v-for="card in metricCards"
-        :key="card.title"
-        class="metric-card"
-        :class="`accent-${card.accent}`"
-        v-loading="loading"
-      >
-        <p class="metric-context">{{ card.context }}</p>
-        <div class="metric-head">
-          <span class="metric-title">{{ card.title }}</span>
-        </div>
-        <div class="metric-main">
-          <span class="metric-value">{{ card.value }}</span>
-          <span class="metric-unit">{{ card.unit }}</span>
-        </div>
-        <p class="metric-note">{{ card.note }}</p>
-      </article>
-    </section>
-
-    <section class="panel-grid">
-      <article class="panel-card action-card">
-        <div class="panel-head">
-          <h3>常用入口</h3>
-          <span class="panel-head-tip">优先处理高频事项</span>
-        </div>
-        <div class="action-grid">
-          <router-link
-            v-for="item in quickActions"
-            :key="item.title"
-            :to="item.to"
-            class="action-item"
-          >
-            <div class="action-copy">
-              <span class="action-tag">{{ item.tag }}</span>
-              <strong>{{ item.title }}</strong>
-              <p>{{ item.description }}</p>
-            </div>
-            <span class="action-arrow">进入</span>
-          </router-link>
-        </div>
-
-        <div class="insight-grid">
-          <div
-            v-for="insight in insightItems"
-            :key="insight.label"
-            class="insight-item"
-          >
-            <p class="insight-label">{{ insight.label }}</p>
-            <p class="insight-value">{{ insight.value }}</p>
-            <p class="insight-description">{{ insight.description }}</p>
-          </div>
-        </div>
-      </article>
-
-      <article class="panel-card health-card">
-        <div class="panel-head">
-          <h3>系统资源</h3>
-          <span class="panel-head-tip">实时查看服务负载</span>
-        </div>
-
-        <div class="resource-list">
-          <div
-            v-for="item in resourceItems"
-            :key="item.key"
-            class="resource-item"
-          >
-            <div class="resource-top">
-              <div class="resource-title">
-                <span class="resource-name">{{ item.title }}</span>
-                <span class="resource-status">{{ item.status }}</span>
-              </div>
-              <span class="resource-percent">{{ item.value >= 0 ? item.value + '%' : '--' }}</span>
-            </div>
-            <div class="resource-track">
-              <div
-                class="resource-fill"
-                :class="item.tone"
-                :style="{ width: item.percent + '%' }"
-              ></div>
-            </div>
-            <p class="resource-detail">{{ item.detail }}</p>
-          </div>
-        </div>
-      </article>
     </section>
 
     <DashboardCharts
@@ -437,392 +354,299 @@ onMounted(() => {
       :trend="trendData"
       :category-distribution="categoryData"
     />
+
+    <section class="bottom-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>快捷操作</h2>
+        </div>
+        <div class="action-list">
+          <router-link
+            v-for="item in quickActions"
+            :key="item.title"
+            :to="item.to"
+            class="action-link"
+          >
+            <span class="action-icon">
+              <component :is="item.icon" :size="16" :stroke-width="1.8" />
+            </span>
+            <span class="action-title">{{ item.title }}</span>
+            <ArrowUpRight class="action-arrow" :size="15" :stroke-width="1.8" />
+          </router-link>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>设置预览</h2>
+          <router-link to="/settings/site" class="panel-link">全部设置</router-link>
+        </div>
+        <div class="settings-list">
+          <router-link
+            v-for="row in settingsRows"
+            :key="row.label"
+            :to="row.to"
+            class="settings-row"
+            :title="row.title"
+          >
+            <span class="settings-label">{{ row.label }}</span>
+            <span class="settings-value">{{ row.value }}</span>
+            <ChevronRight class="settings-chevron" :size="14" :stroke-width="1.8" />
+          </router-link>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>系统资源</h2>
+          <span class="panel-meta">实时</span>
+        </div>
+        <div class="resource-list">
+          <div v-for="item in resourceItems" :key="item.key" class="resource-row">
+            <div class="resource-top">
+              <span class="resource-name">{{ item.title }}</span>
+              <span class="resource-track">
+                <span class="resource-fill" :class="item.tone" :style="{ width: item.percent + '%' }"></span>
+              </span>
+              <span class="resource-percent">{{ item.value >= 0 ? item.value + '%' : '--' }}</span>
+            </div>
+            <div class="resource-meta">
+              <span class="resource-status" :class="item.tone">{{ item.status }}</span>
+              <span>{{ item.detail }}</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
   </div>
 </template>
 
 <style scoped>
 .dashboard {
-  --panel-bg: var(--surface-1);
-  --panel-border: var(--border-color);
-  --dashboard-text-strong: var(--text-primary);
-  --dashboard-text-regular: var(--text-regular);
-  --dashboard-text-muted: var(--text-muted);
-  --bg-soft: var(--surface-2);
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-}
-
-.dashboard::before {
-  display: none;
-}
-
-.dashboard > * {
-  position: relative;
-  z-index: 1;
-}
-
-.hero-panel {
-  position: relative;
-  border-radius: 16px;
-  padding: 28px 30px;
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  border: 1px solid var(--panel-border);
-  background: var(--panel-bg);
-  box-shadow: var(--shadow-soft);
-}
-
-.hero-panel::after {
-  display: none;
-}
-
-.hero-main {
-  max-width: 620px;
-}
-
-.hero-kicker {
-  margin: 0;
-  color: var(--brand-500);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  font-weight: 600;
-}
-
-.hero-main h2 {
-  margin: 10px 0 10px;
-  font-size: 30px;
-  line-height: 1.15;
-  color: var(--dashboard-text-strong);
-  font-weight: 700;
-}
-
-.hero-description {
-  margin: 0;
-  color: var(--dashboard-text-regular);
-  line-height: 1.6;
-  font-size: 14px;
-}
-
-.hero-time {
-  margin-top: 14px;
-  font-size: 12px;
-  color: var(--dashboard-text-muted);
-}
-
-.hero-score {
-  align-self: flex-start;
-  min-width: 170px;
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--border-color);
-}
-
-.hero-score.hot {
-  border-color: var(--brand-200);
-  background: var(--brand-50);
-}
-
-.hero-score-label {
-  font-size: 12px;
-  color: var(--dashboard-text-muted);
-}
-
-.hero-score-value {
-  margin-top: 6px;
-  color: var(--dashboard-text-strong);
-  font-size: 40px;
-  line-height: 1;
-  font-weight: 800;
-}
-
-.hero-score-value span {
-  margin-left: 2px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.hero-score-state {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--brand-500);
-}
-
-.metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
-.metric-card {
-  position: relative;
-  border: 1px solid var(--panel-border);
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
   background: var(--surface-1);
-  border-radius: 14px;
-  padding: 18px 18px 16px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
 }
 
-.metric-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  border-radius: 14px 14px 0 0;
-  background: var(--dashboard-text-muted);
+.kpi-item {
+  padding: 18px 20px;
 }
 
-.metric-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-soft);
+.kpi-item + .kpi-item {
+  border-left: 1px solid var(--border-color);
 }
 
-.metric-context {
+.kpi-label {
   margin: 0;
   font-size: 12px;
-  color: var(--dashboard-text-muted);
-  letter-spacing: 0.03em;
+  color: var(--text-muted);
 }
 
-.metric-head {
-  margin-top: 8px;
-}
-
-.metric-title {
-  font-size: 15px;
-  color: var(--dashboard-text-strong);
-  font-weight: 600;
-}
-
-.metric-main {
-  margin-top: 12px;
+.kpi-value {
   display: flex;
   align-items: baseline;
-  gap: 5px;
-}
-
-.metric-value {
-  font-size: 36px;
+  gap: 4px;
+  margin: 10px 0 0;
+  font-size: 30px;
   line-height: 1;
   font-weight: 700;
-  color: var(--dashboard-text-strong);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
-.metric-unit {
-  font-size: 13px;
-  color: var(--dashboard-text-muted);
-}
-
-.metric-note {
-  margin-top: 10px;
+.kpi-value span {
   font-size: 12px;
-  color: var(--dashboard-text-regular);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-muted);
 }
 
-.accent-teal::before {
-  background: #0f766e;
+.kpi-note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
 }
 
-.accent-amber::before {
-  background: #d97706;
-}
-
-.accent-blue::before {
-  background: var(--brand-500);
-}
-
-.accent-slate::before {
-  background: var(--dashboard-text-regular);
-}
-
-.panel-grid {
+.bottom-grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
 }
 
-.panel-card {
-  border: 1px solid var(--panel-border);
-  border-radius: 16px;
-  background: var(--panel-bg);
-  padding: 22px;
+.panel {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-1);
+  padding: 16px 20px 10px;
 }
 
 .panel-head {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.panel-head h3 {
-  margin: 0;
-  font-size: 20px;
-  color: var(--dashboard-text-strong);
-}
-
-.panel-head-tip {
-  font-size: 12px;
-  color: var(--dashboard-text-muted);
-}
-
-.action-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.action-item {
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 14px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  text-decoration: none;
-  background: var(--surface-1);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.action-item:hover {
-  border-color: var(--brand-200);
-  box-shadow: var(--shadow-soft);
-  transform: translateY(-1px);
-}
-
-.action-copy {
-  min-width: 0;
-}
-
-.action-tag {
-  display: inline-flex;
   align-items: center;
-  height: 22px;
-  border-radius: 999px;
-  padding: 0 10px;
-  background: var(--brand-50);
-  color: var(--brand-600);
-  font-size: 11px;
+  justify-content: space-between;
+  padding-bottom: 10px;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 14px;
   font-weight: 600;
+  color: var(--text-primary);
 }
 
-.action-copy strong {
-  display: block;
-  margin-top: 8px;
-  color: var(--dashboard-text-strong);
-  font-size: 15px;
+.panel-meta {
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
-.action-copy p {
-  margin: 6px 0 0;
-  color: var(--dashboard-text-muted);
-  font-size: 12px;
-  line-height: 1.5;
+.action-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.action-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 2px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-regular);
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.action-link:hover {
+  color: var(--brand-600);
+}
+
+.action-icon {
+  display: inline-flex;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+
+.action-link:hover .action-icon {
+  color: var(--brand-600);
+}
+
+.action-title {
+  font-weight: 500;
 }
 
 .action-arrow {
-  align-self: center;
-  color: var(--dashboard-text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  margin-left: auto;
+  color: var(--text-muted);
+  transition: color 0.15s ease, transform 0.15s ease;
 }
 
-.insight-grid {
-  margin-top: 14px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.action-link:hover .action-arrow {
+  color: var(--brand-600);
+  transform: translate(2px, -2px);
+}
+
+.panel-link {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.panel-link:hover {
+  color: var(--brand-600);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
   gap: 10px;
+  min-height: 42px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-regular);
+  font-size: 13px;
+  text-decoration: none;
 }
 
-.insight-item {
-  border-radius: 10px;
-  border: 1px solid var(--border-color);
-  background: var(--surface-1);
-  padding: 12px;
+.settings-label {
+  flex-shrink: 0;
+  color: var(--text-muted);
 }
 
-.insight-label {
-  margin: 0;
-  font-size: 12px;
-  color: var(--dashboard-text-muted);
+.settings-value {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
-.insight-value {
-  margin: 8px 0 0;
-  color: var(--dashboard-text-strong);
-  font-size: 16px;
-  font-weight: 700;
+.settings-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: color 0.15s ease, transform 0.15s ease;
 }
 
-.insight-description {
-  margin: 6px 0 0;
-  font-size: 11px;
-  color: var(--dashboard-text-muted);
-  line-height: 1.45;
+.settings-row:hover .settings-value {
+  color: var(--brand-600);
+}
+
+.settings-row:hover .settings-chevron {
+  color: var(--brand-600);
+  transform: translateX(2px);
 }
 
 .resource-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
 }
 
-.resource-item {
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-soft);
-  padding: 12px 12px 10px;
+.resource-row {
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
 }
 
 .resource-top {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.resource-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .resource-name {
-  font-size: 14px;
-  color: var(--dashboard-text-strong);
-  font-weight: 600;
-}
-
-.resource-status {
-  font-size: 11px;
-  color: var(--dashboard-text-muted);
-}
-
-.resource-percent {
   font-size: 13px;
-  color: var(--dashboard-text-strong);
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
 .resource-track {
-  height: 7px;
-  border-radius: 999px;
+  height: 4px;
   background: var(--surface-3);
   overflow: hidden;
 }
 
 .resource-fill {
+  display: block;
   height: 100%;
-  border-radius: inherit;
-  transition: width 0.8s ease;
+  transition: width 0.5s ease;
 }
 
 .resource-fill.safe {
@@ -838,73 +662,81 @@ onMounted(() => {
 }
 
 .resource-fill.unknown {
-  background: var(--dashboard-text-muted);
+  background: var(--border-strong);
 }
 
-.resource-detail {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: var(--dashboard-text-muted);
+.resource-percent {
+  text-align: right;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-regular);
 }
 
-@keyframes enter-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
+.resource-meta {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  padding-left: 56px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.resource-status.safe {
+  color: var(--success-500);
+}
+
+.resource-status.warn {
+  color: var(--warning-500);
+}
+
+.resource-status.risk {
+  color: var(--danger-500);
+}
+
+.resource-status.unknown {
+  color: var(--text-muted);
 }
 
 @media (max-width: 1280px) {
-  .metrics-grid {
+  .kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .panel-grid {
-    grid-template-columns: 1fr;
+  .kpi-item:nth-child(3) {
+    border-left: none;
+  }
+
+  .kpi-item:nth-child(n + 3) {
+    border-top: 1px solid var(--border-color);
+  }
+
+  .bottom-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 820px) {
-  .hero-panel {
-    padding: 22px;
-    flex-direction: column;
-  }
-
-  .hero-main h2 {
-    font-size: 26px;
-  }
-
-  .hero-score {
-    width: 100%;
-  }
-
-  .action-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .insight-grid {
+@media (max-width: 720px) {
+  .bottom-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 640px) {
-  .metrics-grid {
+  .kpi-strip {
     grid-template-columns: 1fr;
   }
 
-  .panel-card {
-    padding: 18px;
+  .kpi-item + .kpi-item {
+    border-left: none;
+    border-top: 1px solid var(--border-color);
   }
 
-  .metric-value {
-    font-size: 32px;
+  .kpi-value {
+    font-size: 26px;
+  }
+
+  .panel {
+    padding: 14px 16px 8px;
   }
 }
 </style>
-
-

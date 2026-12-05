@@ -166,6 +166,32 @@ INSERT INTO `sys_config` VALUES (124, 'site', 'friendLinkRules', '[\n  \"建议�
 INSERT INTO `sys_config` VALUES (125, 'oauth', 'emailTemplate', '', NULL, '2026-03-21 11:33:26');
 
 -- ----------------------------
+-- 表数据：sys_config（AI 分组）
+-- 说明：以下为 AI 功能默认配置。应用启动时 AiConfigInitializer 也会幂等补齐缺失项，
+--      此处预置仅为保证全新库导入后管理端「AI 配置」页面即可见完整字段。
+--      默认关闭 AI 总开关，需管理员在后台填写 apiKey 后手动开启。
+-- ----------------------------
+INSERT INTO `sys_config` VALUES (126, 'ai', 'enabled', 'false', 'AI 功能总开关', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (127, 'ai', 'provider', 'deepseek', '模型供应商标识', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (128, 'ai', 'baseUrl', 'https://api.deepseek.com/v1', 'OpenAI 兼容接口地址', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (129, 'ai', 'apiKey', '', '模型服务密钥，敏感信息', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (130, 'ai', 'model', 'deepseek-chat', '对话模型名称', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (131, 'ai', 'embeddingModel', '', '向量模型名称，留空则 RAG 降级为关键词检索', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (132, 'ai', 'temperature', '0.7', '采样温度，越大越发散', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (133, 'ai', 'maxTokens', '1024', '单次输出 token 上限', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (134, 'ai', 'timeoutSeconds', '60', '请求超时时间，单位秒', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (135, 'ai', 'summaryEnabled', 'true', '文章摘要/关键词/标签生成开关', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (136, 'ai', 'writingAssistEnabled', 'true', 'AI 写作助手开关', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (137, 'ai', 'ragEnabled', 'true', '站内 RAG 问答开关', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (138, 'ai', 'auditEnabled', 'false', '内容 AI 预审开关', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (139, 'ai', 'auditMode', 'advisory', '预审模式：advisory 仅提示，strict 命中即拦截', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (140, 'ai', 'chatCompanionEnabled', 'false', 'AI 聊天伴侣开关', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (141, 'ai', 'chatCompanionName', '小羽', 'AI 聊天伴侣昵称', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (142, 'ai', 'chatCompanionPrompt', '', 'AI 聊天伴侣人设提示词，留空使用内置默认', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (143, 'ai', 'ragTopK', '5', 'RAG 检索返回的片段数', '2026-11-19 18:25:51');
+INSERT INTO `sys_config` VALUES (144, 'ai', 'dailyQuotaPerUser', '100', '每用户每日 AI 调用上限，0 表示不限制', '2026-11-19 18:25:51');
+
+-- ----------------------------
 -- 表结构：sys_dict
 -- ----------------------------
 DROP TABLE IF EXISTS `sys_dict`;

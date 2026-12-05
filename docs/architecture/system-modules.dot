@@ -1,0 +1,115 @@
+digraph xiaoyu_blog_modules {
+    graph [
+        rankdir=TB,
+        fontname="Microsoft YaHei",
+        fontsize=12,
+        labelloc=t,
+        label="小羽博客后端模块依赖（Maven 编译期，当前状态）\n边方向：调用方 → 被依赖方；所有模块最终打包进同一个 Spring Boot 进程",
+        compound=true,
+        nodesep=0.35,
+        ranksep=0.6,
+        bgcolor="white"
+    ];
+
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Microsoft YaHei",
+        fontsize=11,
+        color="#607D8B",
+        fillcolor="#F5F7FA",
+        penwidth=1.1,
+        margin="0.12,0.06"
+    ];
+
+    edge [
+        fontname="Microsoft YaHei",
+        fontsize=8,
+        color="#78909C",
+        arrowsize=0.6
+    ];
+
+    subgraph cluster_runtime {
+        label="启动与打包";
+        fontname="Microsoft YaHei";
+        style="rounded,dashed";
+        color="#90A4AE";
+        server [label="xiaoyu-server\nSpring Boot 启动 + 聚合打包", fillcolor="#E3F2FD"];
+    }
+
+    subgraph cluster_platform {
+        label="平台与编排";
+        fontname="Microsoft YaHei";
+        style="rounded,dashed";
+        color="#FFB74D";
+        system [label="xiaoyu-system\n配置 / 字典 / 文件 / 搜索 / 缓存 / 管理聊天", fillcolor="#FFF3E0"];
+        admin [label="xiaoyu-admin\n管理端控制器与服务编排", fillcolor="#FFF3E0"];
+    }
+
+    subgraph cluster_domain {
+        label="业务域模块";
+        fontname="Microsoft YaHei";
+        style="rounded,dashed";
+        color="#64B5F6";
+        user [label="xiaoyu-user\n身份 / RBAC / OAuth / 等级 / 签到 / 钱包"];
+        content [label="xiaoyu-content\n文章 / 分类 / 标签 / 专栏 / 相册 / 版本"];
+        message [label="xiaoyu-message\n留言 / 评论 / 说说 / 弹幕 / 友链"];
+        chat [label="xiaoyu-chat\n私聊 / 群聊 / 通知 / WebSocket"];
+        social [label="xiaoyu-social\n好友 / 群组关系"];
+    }
+
+    subgraph cluster_foundation {
+        label="基础层";
+        fontname="Microsoft YaHei";
+        style="rounded,dashed";
+        color="#A5D6A7";
+        framework [label="xiaoyu-framework\nWeb / 异常 / Redis / 限流 / TraceId"];
+        common [label="xiaoyu-common\n统一结果 / 异常 / 工具 / 注解"];
+    }
+
+    framework -> common [label="Maven"];
+    user -> framework [label="Maven"];
+    social -> framework [label="Maven"];
+    social -> user [label="Maven"];
+    content -> framework [label="Maven"];
+    content -> user [label="Maven"];
+    message -> framework [label="Maven"];
+    message -> user [label="Maven"];
+    message -> content [label="Maven"];
+    message -> chat [label="Maven"];
+    chat -> framework [label="Maven"];
+    chat -> user [label="Maven"];
+    chat -> social [label="Maven"];
+    system -> framework [label="Maven"];
+    system -> user [label="Maven"];
+    system -> content [label="Maven"];
+    system -> message [label="Maven"];
+    system -> chat [label="Maven"];
+    system -> social [label="Maven"];
+    admin -> framework [label="Maven"];
+    admin -> user [label="Maven"];
+    admin -> content [label="Maven"];
+    admin -> message [label="Maven"];
+    admin -> chat [label="Maven"];
+    admin -> system [label="Maven"];
+
+    server -> framework [label="打包", style=dashed];
+    server -> user [label="打包", style=dashed];
+    server -> content [label="打包", style=dashed];
+    server -> message [label="打包", style=dashed];
+    server -> chat [label="打包", style=dashed];
+    server -> social [label="打包", style=dashed];
+    server -> system [label="打包", style=dashed];
+    server -> admin [label="打包", style=dashed];
+
+    legend [
+        shape=note,
+        style="filled",
+        fillcolor="#FFFDE7",
+        color="#C0CA33",
+        fontsize=9,
+        label="读图提示\n• 实线 = pom.xml 中的 Maven 编译依赖，不是网络调用\n• xiaoyu-system 与 xiaoyu-admin 不是独立服务\n• 所有模块随 xiaoyu-server 在同一 JVM 中运行\n• 运行时数据流见 C4 容器视图"
+    ];
+
+    { rank=same; legend; admin; }
+}

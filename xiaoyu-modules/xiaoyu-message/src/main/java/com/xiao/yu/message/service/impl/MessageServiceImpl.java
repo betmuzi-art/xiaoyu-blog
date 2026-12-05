@@ -27,12 +27,14 @@ import com.xiao.yu.chat.mapper.NotificationMapper;
 import com.xiao.yu.message.entity.Category;
 import com.xiao.yu.chat.entity.Notification;
 import com.xiao.yu.common.service.SysConfigService;
+import com.xiao.yu.common.service.AiAuditGateway;
 import com.xiao.yu.common.utils.HtmlUtils;
 import com.xiao.yu.common.utils.SafeUrlUtils;
 import com.xiao.yu.common.utils.SensitiveWordUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,6 +60,11 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     private final NotificationMapper notificationMapper;
     private final RedisTemplate<String, Object> redisTemplate;
     private final SysConfigService sysConfigService;
+
+    /**
+     * AI 预审网关。延迟注入：未部署 ai 模块时为空，不影响留言主链路。
+     */
+    private final ObjectProvider<AiAuditGateway> aiAuditGatewayProvider;
 
     @Override
     public List<MessageVO> getMessageList(String category, String keyword, Long filterUserId, Boolean onlyLiked, Long currentUserId) {
@@ -267,6 +274,8 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
 
         String sanitizedContent = HtmlUtils.sanitizePlainText(messageContent);
 
+        applyAiAudit(sanitizedContent);
+
         Message message = new Message();
         message.setUserId(userId);
         message.setContent(sanitizedContent);
@@ -298,6 +307,8 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
 
         String sanitizedContent = HtmlUtils.sanitizePlainText(nextContent);
         message.setContent(sanitizedContent);
+
+        applyAiAudit(sanitizedContent);
 
         boolean updated = updateById(message);
         if (updated) contentVersionService.saveVersion(VersionContentType.MESSAGE, messageId, userId, editReason);
@@ -340,5 +351,28 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
                     HtmlUtils.sanitizePlainText(message.getContent()));
             return true;
         }
+    }
+
+    /**
+     * 对留言内容做 AI 预审。
+     *
+     * <p>advisory 模式只记录风险日志；strict 模式下高风险内容直接拦截。
+     */
+    private void applyAiAudit(String content) {
+        AiAuditGateway gateway = aiAuditGatewayProvider.getIfAvailable();
+        if (gateway == null) {
+            return;
+        }
+        gateway.review(content, "message").ifPresent(verdict -> {
+            if (gateway.strictModeEnabled() && (verdict.isHighRisk() || verdict.shouldReject())) {
+                log.warn("[AiAudit] 留言被 AI 预审拦截: level={}, reason={}", verdict.level(), verdict.reason());
+                throw new BusinessException(ErrorCode.SYS_PARAM_INVALID,
+                        "留言内容未通过安全检查，请修改后重试");
+            }
+            if (verdict.risky()) {
+                log.info("[AiAudit] 留言命中风险提示(仅记录): level={}, suggestion={}, reason={}",
+                        verdict.level(), verdict.suggestion(), verdict.reason());
+            }
+        });
     }
 }

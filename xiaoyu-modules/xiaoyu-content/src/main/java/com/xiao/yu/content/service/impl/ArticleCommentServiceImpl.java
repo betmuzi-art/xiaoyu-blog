@@ -13,6 +13,7 @@ import com.xiao.yu.user.mapper.UserMapper;
 import com.xiao.yu.content.vo.ArticleCommentVO;
 import com.xiao.yu.content.service.ArticleCommentService;
 import com.xiao.yu.common.service.SysConfigService;
+import com.xiao.yu.common.service.AiAuditGateway;
 import com.xiao.yu.common.utils.HtmlUtils;
 import com.xiao.yu.common.utils.SafeUrlUtils;
 import com.xiao.yu.common.utils.SensitiveWordUtil;
@@ -20,6 +21,7 @@ import com.xiao.yu.user.service.UserLevelPrivilegeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +39,12 @@ public class ArticleCommentServiceImpl extends ServiceImpl<ArticleCommentMapper,
     private final UserMapper userMapper;
     private final SysConfigService sysConfigService;
     private final UserLevelPrivilegeService userLevelPrivilegeService;
+
+    /**
+     * AI 预审网关。使用 ObjectProvider 延迟注入：未部署 ai 模块时自动为空，
+     * 不影响评论发布主链路。
+     */
+    private final ObjectProvider<AiAuditGateway> aiAuditGatewayProvider;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -57,6 +65,9 @@ public class ArticleCommentServiceImpl extends ServiceImpl<ArticleCommentMapper,
             throw new BusinessException(ErrorCode.SYS_PARAM_INVALID, "评论失败：内容包含违规词汇");
         }
         String sanitizedCommentContent = HtmlUtils.sanitizePlainText(commentContent);
+
+        // AI 预审：默认 advisory 模式仅记录建议，不阻断；严格模式下高风险评论直接拒绝
+        applyAiAudit(sanitizedCommentContent);
 
         ArticleComment comment = ArticleComment.builder()
                 .articleId(dto.getArticleId())
@@ -164,5 +175,29 @@ public class ArticleCommentServiceImpl extends ServiceImpl<ArticleCommentMapper,
             depth++;
         }
         return current.getParentId() == null ? current : null;
+    }
+
+    /**
+     * 对评论内容做 AI 预审。
+     *
+     * <p>advisory 模式下只记录日志供后台参考，不改变用户发布结果；
+     * strict 模式下命中高风险或建议拒绝时抛出业务异常拦截。
+     */
+    private void applyAiAudit(String content) {
+        AiAuditGateway gateway = aiAuditGatewayProvider.getIfAvailable();
+        if (gateway == null) {
+            return;
+        }
+        gateway.review(content, "comment").ifPresent(verdict -> {
+            if (gateway.strictModeEnabled() && (verdict.isHighRisk() || verdict.shouldReject())) {
+                log.warn("[AiAudit] 评论被 AI 预审拦截: level={}, reason={}", verdict.level(), verdict.reason());
+                throw new BusinessException(ErrorCode.SYS_PARAM_INVALID,
+                        "评论内容未通过安全检查，请修改后重试");
+            }
+            if (verdict.risky()) {
+                log.info("[AiAudit] 评论命中风险提示(仅记录): level={}, suggestion={}, reason={}",
+                        verdict.level(), verdict.suggestion(), verdict.reason());
+            }
+        });
     }
 }

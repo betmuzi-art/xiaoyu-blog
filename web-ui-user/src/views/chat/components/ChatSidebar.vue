@@ -1,10 +1,11 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Search, MessageCircle, Users, UserPlus, Plus } from 'lucide-vue-next';
+import { Search, MessageCircle, Users, UserPlus, Plus, Sparkles } from 'lucide-vue-next';
 import ChatList from './ChatList.vue';
 import { usePermission } from '@/composables/usePermission';
 import type { Friend } from '@/api/chat/chat';
 import type { Group } from '@/api/chat/group';
+import type { AiCompanionProfile } from '@/api/ai';
 
 interface Props {
   friends: Friend[];
@@ -13,10 +14,15 @@ interface Props {
   pendingRequestCount: number;
   loading?: boolean;
   showSidebar?: boolean;
+  /** AI 助手资料，enabled=false 或未加载时不显示 */
+  aiProfile?: AiCompanionProfile | null;
+  /** 当前是否处于 AI 会话 */
+  aiActive?: boolean;
 }
 
 interface Emits {
   (e: 'select-chat', chat: Friend | Group): void;
+  (e: 'select-ai'): void;
   (e: 'show-friend-requests'): void;
   (e: 'show-create-group'): void;
   (e: 'show-group-detail', group: Group): void;
@@ -29,6 +35,17 @@ const { hasPermission } = usePermission();
 
 const activeTab = ref<'friends' | 'groups'>('friends');
 const searchKeyword = ref('');
+
+/** AI 助手项是否展示 */
+const showAiEntry = computed(() => !!props.aiProfile?.enabled);
+
+/** 搜索时按关键词过滤 AI 助手项 */
+const aiMatchesKeyword = computed(() => {
+  if (!searchKeyword.value) return true;
+  const keyword = searchKeyword.value.toLowerCase();
+  const name = props.aiProfile?.name?.toLowerCase() || '';
+  return name.includes(keyword);
+});
 
 const filteredFriends = computed(() => {
   if (!searchKeyword.value) return props.friends;
@@ -49,6 +66,10 @@ const filteredGroups = computed(() => {
 
 const handleSelectChat = (chat: Friend | Group) => {
   emit('select-chat', chat);
+};
+
+const handleSelectAi = () => {
+  emit('select-ai');
 };
 
 const handleShowGroupDetail = (group: Group) => {
@@ -144,6 +165,43 @@ const handleShowGroupDetail = (group: Group) => {
 
     <!-- 列表区域 -->
     <div class="flex-1 overflow-y-auto scrollbar-hide">
+      <!-- AI 助手会话项（置顶，仅在开启时显示） -->
+      <div v-if="showAiEntry && aiMatchesKeyword" class="px-2 pt-2">
+        <button
+          type="button"
+          @click="handleSelectAi"
+          :class="[
+            'w-full flex items-center gap-3 p-3 rounded-xl transition-all text-left',
+            aiActive
+              ? 'bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-900/30 dark:to-purple-900/30 shadow-md'
+              : 'hover:bg-white dark:hover:bg-slate-800'
+          ]"
+        >
+          <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-lg flex-shrink-0 overflow-hidden">
+            <img
+              v-if="aiProfile?.avatarUrl"
+              :src="aiProfile.avatarUrl"
+              :alt="aiProfile.name"
+              class="w-full h-full object-cover"
+            />
+            <Sparkles v-else class="w-6 h-6" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 mb-1">
+              <h3 class="font-bold text-gray-900 dark:text-white text-sm truncate">
+                {{ aiProfile?.name || 'AI 助手' }}
+              </h3>
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex-shrink-0">
+                AI
+              </span>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-slate-400 truncate">
+              {{ aiProfile?.description || '站内 AI 助手' }}
+            </p>
+          </div>
+        </button>
+      </div>
+
       <ChatList
         :items="activeTab === 'friends' ? filteredFriends : filteredGroups"
         :type="activeTab"

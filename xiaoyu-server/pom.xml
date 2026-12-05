@@ -26,6 +26,10 @@
         <!-- ========== 业务模块 ========== -->
         <dependency>
             <groupId>com.xiao.messageboard</groupId>
+            <artifactId>xiaoyu-ai</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.xiao.messageboard</groupId>
             <artifactId>xiaoyu-user</artifactId>
         </dependency>
         <dependency>

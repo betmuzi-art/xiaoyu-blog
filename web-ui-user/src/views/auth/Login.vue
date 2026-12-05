@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { User, Lock, Picture, RefreshRight, Loading, Check as ElIconCheck, Close as ElIconClose, UserFilled as ElIconUserFilled } from '@element-plus/icons-vue';
-import { MessageSquare } from 'lucide-vue-next';
+import { MessageSquare, X } from 'lucide-vue-next';
 import type { FormInstance, FormRules } from 'element-plus';
 import { useUserStore } from '@/stores/user';
 import { useSiteConfigStore } from '@/stores/siteConfig';
@@ -14,10 +14,49 @@ import EmailLoginForm from '@/components/modals/EmailLoginForm.vue';
 import WeChatMpLogin from '@/components/modals/WeChatMpLogin.vue';
 import type { LoginResponse } from '@/types';
 
+const props = withDefaults(defineProps<{
+  overlay?: boolean;
+}>(), {
+  overlay: false,
+});
+
+const emit = defineEmits<{ close: [] }>();
+
 const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
 const siteConfigStore = useSiteConfigStore();
+
+const requestClose = () => emit('close');
+
+// 浮层模式下锁定页面滚动，并临时隐藏站点水印，避免盖在磨砂层之上
+let previousBodyOverflow = '';
+let watermarkElement: HTMLElement | null = null;
+let watermarkDisplay = '';
+
+const handleOverlayKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') emit('close');
+};
+
+function lockPageScroll() {
+  previousBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  window.addEventListener('keydown', handleOverlayKeydown);
+  watermarkElement = document.getElementById('site-watermark');
+  if (watermarkElement) {
+    watermarkDisplay = watermarkElement.style.display;
+    watermarkElement.style.display = 'none';
+  }
+}
+
+onUnmounted(() => {
+  if (!props.overlay) return;
+  document.body.style.overflow = previousBodyOverflow;
+  window.removeEventListener('keydown', handleOverlayKeydown);
+  if (watermarkElement) {
+    watermarkElement.style.display = watermarkDisplay;
+  }
+});
 
 const authMode = ref<'login' | 'register'>('login');
 const formRef = ref<FormInstance>();
@@ -75,6 +114,15 @@ const handleWeChatMpLogin = () => {
 
 type AuthSuccessPayload = Partial<LoginResponse> & { token: string; userId?: number };
 
+const completeLogin = () => {
+  ElMessage.success('登录成功');
+  if (props.overlay) {
+    emit('close');
+    return;
+  }
+  router.push(route.query.redirect as string || '/');
+};
+
 const finishLogin = async (data: AuthSuccessPayload) => {
   userStore.setAuthSession({
     token: data.token,
@@ -94,9 +142,7 @@ const finishLogin = async (data: AuthSuccessPayload) => {
     await userStore.fetchCurrentUser();
   }
 
-  ElMessage.success('登录成功');
-  const redirect = route.query.redirect as string || '/';
-  router.push(redirect);
+  completeLogin();
 };
 
 // 邮箱登录成功处理
@@ -233,11 +279,7 @@ const handleSubmit = async () => {
     try {
       if (authMode.value === 'login') {
         await userStore.login(form);
-        ElMessage.success('登录成功');
-        
-        // 跳转到之前的页面或首页
-        const redirect = route.query.redirect as string || '/';
-        router.push(redirect);
+        completeLogin();
       } else {
         await userStore.register(form);
         ElMessage.success('注册成功，请登录');
@@ -287,8 +329,20 @@ const switchMode = () => {
   }
 };
 
+const handleSkip = () => {
+  if (props.overlay) {
+    emit('close');
+    return;
+  }
+  router.push('/');
+};
+
 // 组件挂载时加载验证码和系统配置
 onMounted(async () => {
+  if (props.overlay) {
+    lockPageScroll();
+  }
+
   // 加载系统配置
   try {
     const res = await getSiteConfig();
@@ -308,8 +362,26 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center p-4 transition-colors">
-    <div class="w-full max-w-md">
+  <div
+    :class="overlay
+      ? 'auth-overlay-root fixed inset-0 overflow-y-auto'
+      : 'min-h-screen flex items-center justify-center p-4 transition-colors'"
+    :role="overlay ? 'dialog' : undefined"
+    :aria-modal="overlay ? 'true' : undefined"
+    aria-label="登录"
+  >
+    <div v-if="overlay" class="auth-overlay-backdrop" aria-hidden="true"></div>
+    <button
+      v-if="overlay"
+      type="button"
+      class="auth-overlay-close"
+      aria-label="关闭登录"
+      @click="requestClose"
+    >
+      <X class="w-5 h-5" />
+    </button>
+    <div :class="overlay ? 'auth-overlay-stage' : 'w-full'" @click.self="overlay && requestClose()">
+      <div class="w-full max-w-md mx-auto">
       <!-- Logo -->
       <div class="text-center mb-8">
         <div class="inline-flex items-center gap-3 mb-4">
@@ -324,7 +396,7 @@ onMounted(async () => {
       </div>
 
       <!-- 登录/注册卡片 -->
-      <el-card shadow="always" class="auth-card dark:bg-slate-800/60 dark:backdrop-blur-md dark:border-slate-700/50 card-entrance">
+      <el-card shadow="always" class="auth-card card-entrance">
         <!-- 邮箱登录表单 -->
         <template v-if="showEmailForm">
           <EmailLoginForm
@@ -476,7 +548,7 @@ onMounted(async () => {
       </transition>
 
         <div class="text-center">
-          <el-button type="text" @click="router.push('/')" size="small">
+          <el-button type="text" @click="handleSkip" size="small">
             暂不登录，先看看
           </el-button>
         </div>
@@ -548,13 +620,98 @@ onMounted(async () => {
         </div>
         </template>
       </el-card>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* ==================== 磨砂浮层 ==================== */
+.auth-overlay-root {
+  z-index: 1990;
+}
+
+.auth-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(241, 245, 249, 0.42);
+  backdrop-filter: blur(26px) saturate(145%);
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+}
+
+.dark .auth-overlay-backdrop {
+  background: rgba(2, 6, 23, 0.55);
+}
+
+.auth-overlay-stage {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1rem;
+}
+
+.auth-overlay-close {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.55);
+  color: #475569;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.3);
+  transition: transform 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+}
+
+.auth-overlay-close:hover {
+  transform: rotate(90deg);
+  background: rgba(255, 255, 255, 0.85);
+  color: #0f172a;
+}
+
+.dark .auth-overlay-close {
+  border-color: rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.55);
+  color: #cbd5e1;
+}
+
+.dark .auth-overlay-close:hover {
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+}
+
+/* ==================== 磨砂玻璃卡片 ==================== */
 .auth-card {
-  border-radius: 16px;
+  --el-card-bg-color: rgba(255, 255, 255, 0.58);
+  --el-card-border-color: rgba(255, 255, 255, 0.68);
+  border: 1px solid var(--el-card-border-color) !important;
+  border-radius: 24px !important;
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  box-shadow:
+    0 28px 70px -24px rgba(15, 23, 42, 0.35),
+    0 10px 30px -18px rgba(15, 23, 42, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+.dark .auth-card {
+  --el-card-bg-color: rgba(15, 23, 42, 0.55);
+  --el-card-border-color: rgba(148, 163, 184, 0.22);
+  box-shadow:
+    0 28px 70px -24px rgba(0, 0, 0, 0.65),
+    0 10px 30px -18px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 .auth-card :deep(.el-card__body) {

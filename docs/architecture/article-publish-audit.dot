@@ -1,0 +1,119 @@
+digraph article_publish_audit {
+    graph [
+        rankdir=TB,
+        fontname="Microsoft YaHei",
+        fontsize=12,
+        labelloc=t,
+        label="文章发布与审核链路（当前状态：确认路径 + 待确认点）\n证据：ArticleController / ArticleService / AdminContentAuditService / PublishArticleModal.vue / ContentAudit.vue",
+        compound=true,
+        nodesep=0.35,
+        ranksep=0.55,
+        bgcolor="white"
+    ];
+
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Microsoft YaHei",
+        fontsize=10,
+        color="#607D8B",
+        fillcolor="#F5F7FA",
+        penwidth=1.1,
+        margin="0.12,0.06"
+    ];
+
+    edge [
+        fontname="Microsoft YaHei",
+        fontsize=8,
+        color="#546E7A",
+        arrowsize=0.65
+    ];
+
+    subgraph cluster_user {
+        label="用户端 SPA";
+        fontname="Microsoft YaHei";
+        style="rounded";
+        color="#64B5F6";
+        user [shape=oval, label="注册用户", fillcolor="#E3F2FD"];
+        publishUi [label="UI: PublishArticleModal\n编辑 / 发布文章", fillcolor="#E3F2FD"];
+    }
+
+    subgraph cluster_admin {
+        label="管理端 SPA";
+        fontname="Microsoft YaHei";
+        style="rounded";
+        color="#FFB74D";
+        admin [shape=oval, label="管理员", fillcolor="#FFF3E0"];
+        auditUi [label="UI: ContentAudit.vue\n待审核内容列表", fillcolor="#FFF3E0"];
+    }
+
+    subgraph cluster_backend {
+        label="后端（单一 Spring Boot 进程）";
+        fontname="Microsoft YaHei";
+        style="rounded";
+        color="#90A4AE";
+        articleApi [label="ArticleController\nPOST /api/article/publish"];
+        publishSvc [label="ArticleService.publishArticle\n敏感词检查 / HTML 清洗 / 等级配额"];
+        auditApi [label="AdminContentAuditController\nGET /api/admin/pending-content\nPUT /api/admin/content/{type}/{id}/audit"];
+        auditSvc [label="AdminContentAuditService\nauditContent()"];
+        detailApi [label="ArticleController\nGET /api/article/{id}"];
+        xp [label="LevelServiceImpl\nUserActivityEvent 监听", fillcolor="#E8F5E9"];
+        syncTask [label="ViewCountSyncTask\n每 60 秒同步浏览增量", fillcolor="#E8F5E9"];
+    }
+
+    subgraph cluster_data {
+        label="数据与缓存";
+        fontname="Microsoft YaHei";
+        style="rounded";
+        color="#A5D6A7";
+        articleDb [shape=cylinder, label="MySQL\ntb_article.status", fillcolor="#E8F5E9"];
+        relatedDb [shape=cylinder, label="MySQL\n版本 / 标签", fillcolor="#E8F5E9"];
+        viewRedis [shape=cylinder, label="Redis\narticle:views:*", fillcolor="#E8F5E9"];
+    }
+
+    reader [shape=oval, label="访客 / 读者"];
+
+    user -> publishUi [label="打开发布弹窗"];
+    publishUi -> articleApi [label="提交 status=0 草稿 / 1 发布"];
+    articleApi -> publishSvc [label="调用"];
+    publishSvc -> articleDb [label="写入文章\n审核开启且新发布 status=1 → 0", color="#2E7D32", penwidth=1.4];
+    publishSvc -> relatedDb [label="写初始版本 + 标签"];
+    publishSvc -> xp [label="仅 status=1 时发布事件", color="#2E7D32", penwidth=1.4];
+    xp -> articleDb [label="异步增加经验 / 可能升级", style=dashed];
+
+    admin -> auditUi [label="进入内容审核"];
+    auditUi -> auditApi [label="查询待审 / 提交审核"];
+    auditApi -> articleDb [label="读取 status=0", color="#2E7D32"];
+    auditApi -> auditSvc [label="调用"];
+    auditSvc -> articleDb [label="更新 status=1 或 2\n仅允许原 status=0", color="#2E7D32", penwidth=1.4];
+
+    reader -> detailApi [label="GET /api/article/{id}"];
+    detailApi -> articleDb [label="读取文章\n未见 status 过滤", color="#F9A825", penwidth=1.4];
+    detailApi -> viewRedis [label="浏览计数 INCR"];
+    syncTask -> viewRedis [label="原子取出增量"];
+    syncTask -> articleDb [label="views = views + 增量"];
+
+    noteAuditEvent [
+        shape=note,
+        style="filled",
+        fillcolor="#FFF8E1",
+        color="#F9A825",
+        fontsize=9,
+        label="待确认：审核通过路径\n未发现 UserActivityEvent 发布\n（代码可见路径；是否为预期未知）"
+    ];
+
+    noteVisibility [
+        shape=note,
+        style="filled",
+        fillcolor="#FFF8E1",
+        color="#F9A825",
+        fontsize=9,
+        label="待确认：详情接口未校验 status；\n列表接口只返回 status=1 及作者自己的 status=0。\n是否为预期可见性策略未知。"
+    ];
+
+    auditSvc -> noteAuditEvent [style=dotted, arrowhead=none, color="#F9A825"];
+    detailApi -> noteVisibility [style=dotted, arrowhead=none, color="#F9A825"];
+
+    { rank=same; user; publishUi; admin; auditUi; }
+    { rank=same; articleApi; auditApi; detailApi; reader; }
+}

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { MessageSquare } from 'lucide-vue-next'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import { useUserStore } from '@/stores/user'
+import { useAuthOverlayStore } from '@/stores/authOverlay'
 import { createBarrage, getBarrages } from '@/api/social/barrage'
 import type { BarrageVO } from '@/types'
 import { extractApiData, resolveErrorMessage } from '@/utils/api-helper'
@@ -31,8 +31,8 @@ const bubbleThemes = [
   'barrage-bubble--ocean'
 ]
 
-const router = useRouter()
 const userStore = useUserStore()
+const authOverlayStore = useAuthOverlayStore()
 
 const stageRef = ref<HTMLElement | null>(null)
 const inputValue = ref('')
@@ -178,7 +178,7 @@ async function handleSubmit() {
 
   if (!userStore.isLoggedIn) {
     ElMessage.warning('请先登录后再发送弹幕')
-    router.push('/login')
+    authOverlayStore.open()
     return
   }
 

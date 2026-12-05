@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Clock3, PencilLine, SendHorizontal, Trash2 } from 'lucide-vue-next';
 import UserAvatar from '@/components/common/UserAvatar.vue';
 import { useUserStore } from '@/stores/user';
+import { useAuthOverlayStore } from '@/stores/authOverlay';
 import { createMoment, deleteMoment, getMomentList } from '@/api/social/moment';
 import { usePermission } from '@/composables/usePermission';
 import type { MomentVO } from '@/types';
@@ -15,8 +15,8 @@ const MAX_CONTENT_LENGTH = 300;
 const INITIAL_REVEAL_DELAY_MS = 110;
 const APPEND_REVEAL_DELAY_MS = 70;
 
-const router = useRouter();
 const userStore = useUserStore();
+const authOverlayStore = useAuthOverlayStore();
 const { hasPermission } = usePermission();
 
 const momentList = ref<MomentVO[]>([]);
@@ -175,7 +175,7 @@ async function handleSubmit() {
 
   if (!userStore.isLoggedIn) {
     ElMessage.warning('请先登录后再发布说说');
-    router.push('/login');
+    authOverlayStore.open();
     return;
   }
 

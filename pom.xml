@@ -63,10 +63,14 @@
                 <groupId>com.xiao.messageboard</groupId>
                 <artifactId>xiaoyu-user</artifactId>
                 <version>${messageboard.version}</version>
+            </dependency>            <dependency>
+                <groupId>com.xiao.messageboard</groupId>
+                <artifactId>xiaoyu-content</artifactId>
+                <version>${messageboard.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.xiao.messageboard</groupId>
-                <artifactId>xiaoyu-content</artifactId>
+                <artifactId>xiaoyu-ai</artifactId>
                 <version>${messageboard.version}</version>
             </dependency>
             <dependency>

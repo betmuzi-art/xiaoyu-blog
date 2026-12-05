@@ -173,7 +173,27 @@ public enum ErrorCode {
     TOKEN_EXPIRED("TOKEN_002", "Token 已过期"),
 
     /** Token 已失效 */
-    TOKEN_REVOKED("TOKEN_003", "Token 已失效");
+    TOKEN_REVOKED("TOKEN_003", "Token 已失效"),
+
+    // ========== AI 模块错误 ==========
+
+    /** AI 功能未启用 */
+    AI_DISABLED("AI_001", "AI 功能未启用"),
+
+    /** AI 模型未配置 */
+    AI_NOT_CONFIGURED("AI_002", "AI 模型未配置，请先在后台填写 API Key"),
+
+    /** AI 服务调用失败 */
+    AI_REQUEST_FAILED("AI_003", "AI 服务调用失败"),
+
+    /** AI 服务响应超时 */
+    AI_TIMEOUT("AI_004", "AI 服务响应超时"),
+
+    /** AI 调用配额已用完 */
+    AI_QUOTA_EXCEEDED("AI_005", "今日 AI 调用次数已达上限"),
+
+    /** AI 输入内容为空或不合法 */
+    AI_INVALID_INPUT("AI_006", "输入内容为空或不合法");
 
     private final String code;
     private final String message;

@@ -2,6 +2,7 @@ package com.xiao.yu.framework.utils;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +19,15 @@ import java.util.stream.Collectors;
 public class RedisUtil {
 
     private final RedisTemplate<String, Object> redisTemplate;
+
+    /**
+     * 纯字符串模板，用于 Lua 脚本执行。
+     *
+     * <p>不能复用上面的 RedisTemplate：它的 value 序列化器是 Jackson，
+     * 会把脚本参数序列化成带引号的字符串（如 "60"），
+     * 导致 EXPIRE 收到 "60" 而非 60 并报 ERR value is not an integer。
+     */
+    private final StringRedisTemplate stringRedisTemplate;
 
     // ========== 通用操作 ==========
 
@@ -192,6 +202,7 @@ public class RedisUtil {
         redisScript.setResultType(Long.class);
 
         List<String> keys = Collections.singletonList(key);
-        return redisTemplate.execute(redisScript, keys, (Object[]) args);
+        // 使用 StringRedisTemplate 保证参数按原始字符串传递
+        return stringRedisTemplate.execute(redisScript, keys, (Object[]) args);
     }
 }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getPendingContent, auditContent, batchAuditContent } from '@/api/settings'
+import { checkAiAudit } from '@/api/ai'
+import type { AiAuditResponse, AiAuditScene } from '@/api/ai'
 import { ElMessage, ElMessageBox } from '@/utils/element-plus'
 import { useDictStore } from '@/stores/dict'
 import type { PendingContentVO } from '@/types'
@@ -13,6 +15,22 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(dictStore.pageSizeMedium)
 const selectedIds = ref<number[]>([])
+
+// AI 预审中（按行 ID 记录，避免整表 loading）
+const aiAuditingIds = ref<number[]>([])
+
+const levelLabels: Record<string, string> = {
+  none: '无风险',
+  low: '低风险',
+  medium: '中风险',
+  high: '高风险',
+}
+
+const suggestionLabels: Record<string, string> = {
+  pass: '建议通过',
+  review: '建议人工复核',
+  reject: '建议拒绝',
+}
 
 async function loadData() {
   loading.value = true
@@ -69,6 +87,59 @@ function formatTime(t?: string) {
 function truncate(text: string, len = 80) {
   if (!text) return '-'
   return text.length > len ? text.substring(0, len) + '...' : text
+}
+
+/** AI 预审：只读提示，不影响通过/拒绝逻辑 */
+async function handleAiAudit(row: PendingContentVO) {
+  // 文章场景优先用正文，列表未返回正文时退化为标题 + 摘要
+  const text = (row.content || [row.title, row.summary].filter(Boolean).join('\n')).trim()
+  if (!text) {
+    ElMessage.warning('内容为空，无法预审')
+    return
+  }
+  aiAuditingIds.value = [...aiAuditingIds.value, row.id]
+  try {
+    const scene: AiAuditScene = contentType.value === 'article' ? 'article' : 'message'
+    const res = await checkAiAudit({ content: text, scene })
+    showAiAuditResult(res.data, `${contentType.value === 'article' ? '文章' : '留言'} #${row.id}`)
+  } catch { /* 拦截器处理 */ }
+  finally { aiAuditingIds.value = aiAuditingIds.value.filter(id => id !== row.id) }
+}
+
+/** 以只读弹窗展示预审建议 */
+function showAiAuditResult(data: AiAuditResponse | undefined, title: string) {
+  if (!data) {
+    ElMessage.warning('预审未返回结果')
+    return
+  }
+  const riskyText = data.risky ? '命中风险' : '未发现明显风险'
+  const levelText = levelLabels[data.level] || data.level || '-'
+  const suggestionText = data.suggestion ? (suggestionLabels[data.suggestion] || data.suggestion) : '-'
+  const categories = data.categories?.length ? data.categories.join('、') : '无'
+
+  const lines = [
+    `<p><strong>判定：</strong>${riskyText}（${levelText}）</p>`,
+    `<p><strong>建议：</strong>${suggestionText}</p>`,
+    `<p><strong>风险类别：</strong>${escapeHtml(categories)}</p>`,
+    data.reason ? `<p><strong>命中原因：</strong>${escapeHtml(data.reason)}</p>` : '',
+    data.elapsedMs != null ? `<p class="ai-audit-meta">模型 ${escapeHtml(data.model || '-')} · 耗时 ${data.elapsedMs} ms</p>` : '',
+    `<p class="ai-audit-meta">以上结果仅供参考，审核结论仍以人工判断为准</p>`,
+  ].filter(Boolean)
+
+  ElMessageBox.alert(lines.join(''), `AI 预审 · ${title}`, {
+    dangerouslyUseHTMLString: true,
+    confirmButtonText: '知道了',
+    customClass: 'ai-audit-result',
+  }).catch(() => { /* 关闭弹窗 */ })
+}
+
+/** 转义用户内容，避免 HTML 注入 */
+function escapeHtml(text: string) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
 }
 
 onMounted(loadData)
@@ -137,10 +208,19 @@ onMounted(loadData)
         <el-table-column label="提交时间" width="160" align="center">
           <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="180" align="center" fixed="right">
+        <el-table-column label="操作" width="290" align="center" fixed="right">
           <template #default="{ row }">
             <el-button type="success" size="small" @click="handleAudit(row.id, 1)">✅ 通过</el-button>
             <el-button type="danger" size="small" @click="handleAudit(row.id, 2)">❌ 拒绝</el-button>
+            <el-button
+              type="primary"
+              size="small"
+              plain
+              :loading="aiAuditingIds.includes(row.id)"
+              @click="handleAiAudit(row)"
+            >
+              AI 预审
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -182,5 +262,24 @@ onMounted(loadData)
 
 @media (max-width: 768px) {
   .page-header { flex-direction: column; }
+}
+</style>
+
+<style>
+/* AI 预审结果弹窗（ElMessageBox 挂在 body 上，需非 scoped 样式） */
+.ai-audit-result .el-message-box__message p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text-regular);
+  line-height: 1.6;
+}
+
+.ai-audit-result .el-message-box__message p:last-child {
+  margin-bottom: 0;
+}
+
+.ai-audit-result .el-message-box__message p.ai-audit-meta {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 </style>

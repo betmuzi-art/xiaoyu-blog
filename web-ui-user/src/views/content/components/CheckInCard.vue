@@ -5,15 +5,14 @@ import { checkIn, getCheckInInfo, type CheckInVO, type WeekCheckInRecord } from 
 import { extractApiData, resolveErrorMessage } from '@/utils/api-helper';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/stores/user';
-import { useRouter, useRoute } from 'vue-router';
+import { useAuthOverlayStore } from '@/stores/authOverlay';
 
 const emit = defineEmits<{
   checkIn: [];
 }>();
 
 const userStore = useUserStore();
-const router = useRouter();
-const route = useRoute();
+const authOverlayStore = useAuthOverlayStore();
 
 // 签到信息
 const checkInInfo = ref<CheckInVO | null>(null);
@@ -57,10 +56,7 @@ const loadCheckInInfo = async () => {
 // 处理签到
 const handleCheckIn = async () => {
   if (isGuest.value) {
-    router.push({
-      path: '/login',
-      query: { redirect: route.fullPath }
-    });
+    authOverlayStore.open();
     return;
   }
 
